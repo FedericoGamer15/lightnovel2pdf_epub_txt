@@ -428,7 +428,12 @@
         }
 
         const nextBtn = NovelCleaner.findNextButton(doc, selectors.nextBtn);
-        const nextHref = nextBtn ? (nextBtn.getAttribute('href') || nextBtn.closest('a')?.getAttribute('href')) : null;
+        const nextHref = nextBtn ? (
+            nextBtn.getAttribute('href') ||
+            nextBtn.getAttribute('data-chapter-url') ||
+            nextBtn.closest('a')?.getAttribute('href') ||
+            nextBtn.closest('a')?.getAttribute('data-chapter-url')
+        ) : null;
         const nextUrl = NovelCleaner.resolveUrl(nextHref, pageUrl);
 
         return {

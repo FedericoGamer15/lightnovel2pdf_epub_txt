@@ -41,11 +41,15 @@ const NovelCleaner = (() => {
 
     const NEXT_BTN_CANDIDATES = [
         '#next_chap', '#next-chap', '#next_chapter', '#next-chapter',
+        'a[rel="next"]', 'a[data-chapter-nav="next"]', 'a[data-nav="next"]',
+        'a[aria-label*="Next" i]', 'a[aria-label*="Siguiente" i]', 'a[aria-label*="Próximo" i]',
         'a.next_page', 'a.btn-next', 'a.next-chap', 'a.next-chapter',
-        'a[rel="next"]', '.nav-next a', '.next_page a', '.chap-next a'
+        '.nav-next a', '.next_page a', '.chap-next a'
     ];
 
-    const NEXT_TEXT_REGEX = /^(next|next\s*chapter|siguiente|siguiente\s*cap[ií]tulo|pr[oó]ximo|pr[oó]ximo\s*cap[ií]tulo|cap[ií]tulo\s*siguiente|seguinte|>>|→|›)$/i;
+    const NEXT_TEXT_REGEX = /^(next|next\s*chap(ter)?|siguiente|siguiente\s*cap[ií]tulo|pr[oó]ximo|pr[oó]ximo\s*cap[ií]tulo|cap[ií]tulo\s*siguiente|seguinte|>>|»|→|›)$/i;
+    const NEXT_HINT_REGEX = /\b(next|siguiente|pr[oó]ximo|seguinte)\b/i;
+    const PREV_HINT_REGEX = /\b(prev|previous|anterior|atrás|voltar)\b/i;
 
     /**
      * Checks if an HTML id looks dynamically generated / per-chapter (e.g. post-12345, chap-99).
@@ -79,12 +83,24 @@ const NovelCleaner = (() => {
             return '#' + escapeCssIdent(el.id);
         }
 
-        // 2. For links/buttons with rel="next"
-        if (el.tagName === 'A' && el.getAttribute && el.getAttribute('rel') === 'next') {
-            return 'a[rel="next"]';
-        }
-
+        // 2. Prefer semantic navigation attributes (distinguishes Prev vs Next even when they share classes!)
         const tag = el.tagName.toLowerCase();
+        if (el.getAttribute) {
+            if (el.getAttribute('rel') === 'next') {
+                return `${tag}[rel="next"]`;
+            }
+            for (const attr of ['data-chapter-nav', 'data-nav', 'data-action', 'data-dir', 'data-direction']) {
+                const val = el.getAttribute(attr);
+                if (val && /^[a-zA-Z0-9_-]{1,32}$/.test(val)) {
+                    return `${tag}[${attr}="${val}"]`;
+                }
+            }
+            const aria = el.getAttribute('aria-label');
+            if (aria && NEXT_HINT_REGEX.test(aria) && !PREV_HINT_REGEX.test(aria)) {
+                const safeAria = aria.replace(/"/g, '\\"');
+                return `${tag}[aria-label="${safeAria}"]`;
+            }
+        }
 
         // 3. Semantic classes (filter out only our own hover class and utility/random classes)
         const getCleanClasses = (node) => {
@@ -244,28 +260,86 @@ const NovelCleaner = (() => {
     }
 
     /**
+     * Checks if an element is disabled (works for both <button> and <a> tags).
+     */
+    function isDisabledElement(el) {
+        if (!el) return true;
+        if (el.disabled) return true;
+        if (el.hasAttribute && (el.hasAttribute('disabled') || el.getAttribute('aria-disabled') === 'true')) return true;
+        if (el.classList && el.classList.contains('disabled')) return true;
+        return false;
+    }
+
+    /**
+     * Checks if an element clearly represents a "Previous Chapter" control.
+     */
+    function isPrevControl(el) {
+        if (!el) return false;
+        const attrs = el.getAttribute ? [
+            el.getAttribute('rel'),
+            el.getAttribute('data-chapter-nav'),
+            el.getAttribute('data-nav'),
+            el.getAttribute('aria-label'),
+            el.getAttribute('id')
+        ].filter(Boolean).join(' ') : '';
+        if (PREV_HINT_REGEX.test(attrs) && !NEXT_HINT_REGEX.test(attrs)) return true;
+
+        const txt = normalizeWhitespace(el.textContent || '');
+        if (PREV_HINT_REGEX.test(txt) && !NEXT_HINT_REGEX.test(txt)) return true;
+        return false;
+    }
+
+    /**
+     * Checks if an element clearly represents a "Next Chapter" control.
+     */
+    function isNextControl(el) {
+        if (!el) return false;
+        const attrs = el.getAttribute ? [
+            el.getAttribute('rel'),
+            el.getAttribute('data-chapter-nav'),
+            el.getAttribute('data-nav'),
+            el.getAttribute('aria-label'),
+            el.getAttribute('id')
+        ].filter(Boolean).join(' ') : '';
+        if (NEXT_HINT_REGEX.test(attrs) && !PREV_HINT_REGEX.test(attrs)) return true;
+
+        const txt = normalizeWhitespace(el.textContent || '');
+        if (NEXT_TEXT_REGEX.test(txt) || (NEXT_HINT_REGEX.test(txt) && !PREV_HINT_REGEX.test(txt))) return true;
+        return false;
+    }
+
+    /**
      * Finds the Next Chapter anchor/button in a document using saved selector + smart fallbacks.
+     * Safeguards against shared Prev/Next classes (e.g. a.btn.btn-success.js-chapter-nav)
+     * by inspecting all matches, rejecting disabled/Prev controls, and preferring Next controls.
      */
     function findNextButton(doc, savedSelector) {
         if (savedSelector) {
             try {
-                const el = doc.querySelector(savedSelector);
-                if (el && !el.disabled && !el.classList.contains('disabled')) {
-                    return el;
+                const matches = Array.from(doc.querySelectorAll(savedSelector)).filter(el => !isDisabledElement(el));
+                if (matches.length > 0) {
+                    // 1. Prefer an element that explicitly looks like "Next"
+                    const explicitNext = matches.find(el => isNextControl(el));
+                    if (explicitNext) return explicitNext;
+
+                    // 2. Otherwise pick the first non-Prev match
+                    const nonPrev = matches.find(el => !isPrevControl(el));
+                    if (nonPrev) return nonPrev;
                 }
             } catch (_) {}
         }
 
         for (const sel of NEXT_BTN_CANDIDATES) {
             try {
-                const el = doc.querySelector(sel);
-                if (el && !el.classList.contains('disabled')) return el;
+                const matches = Array.from(doc.querySelectorAll(sel)).filter(el => !isDisabledElement(el) && !isPrevControl(el));
+                if (matches.length > 0) return matches[0];
             } catch (_) {}
         }
 
         // Heuristic text scan on links/buttons
         const links = Array.from(doc.querySelectorAll('a, button'));
         for (const el of links) {
+            if (isDisabledElement(el) || isPrevControl(el)) continue;
             const txt = normalizeWhitespace(el.textContent || '');
             if (NEXT_TEXT_REGEX.test(txt)) {
                 return el;
@@ -389,6 +463,9 @@ const NovelCleaner = (() => {
         sanitizeForPdf,
         sanitizeFilename,
         resolveUrl,
+        isDisabledElement,
+        isPrevControl,
+        isNextControl,
         findNextButton,
         autoDetectPage,
         contentHash
