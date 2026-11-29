@@ -25,13 +25,20 @@ const NovelTranslator = (() => {
         ja: 'Japanese'
     };
 
-    const AI_CHUNK_CHARS = 9500;       // LLMs translate whole chapters in 1 request
+    const AI_CHUNK_CHARS = 4200;       // Safe for Groq/Gemini free-tier TPM & fast responses
     const CLOUD_CHUNK_CHARS = 4200;    // Google Translate safe batch size
     const MYMEMORY_CHUNK_CHARS = 450;  // MyMemory GET limit (~500 bytes)
     const COOLDOWN_MS = 65000;         // Cooldown after 429 before retrying provider
+    const REQ_TIMEOUT_MS = 20000;      // Hard 20s timeout so a stalled API never hangs export
 
     function sleep(ms) {
         return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function fetchWithTimeout(url, opts = {}) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), REQ_TIMEOUT_MS);
+        return fetch(url, { ...opts, signal: controller.signal }).finally(() => clearTimeout(timer));
     }
 
     function buildSystemPrompt(targetLang) {
@@ -44,14 +51,14 @@ const NovelTranslator = (() => {
     // =========================================================================
 
     async function callGroq(text, targetLang, apiKey) {
-        const resp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        const resp = await fetchWithTimeout('https://api.groq.com/openai/v1/chat/completions', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${apiKey}`
             },
             body: JSON.stringify({
-                model: 'llama-3.3-70b-versatile',
+                model: 'llama-3.1-8b-instant',
                 temperature: 0.25,
                 messages: [
                     { role: 'system', content: buildSystemPrompt(targetLang) },
@@ -60,19 +67,19 @@ const NovelTranslator = (() => {
             })
         });
         if (!resp.ok) {
-            const err = new Error(`Groq HTTP ${resp.status}`);
+            const err = new Error(`Groq ${resp.status}`);
             err.status = resp.status;
             throw err;
         }
         const data = await resp.json();
         const out = data?.choices?.[0]?.message?.content?.trim();
-        if (!out) throw new Error('Groq empty response');
+        if (!out) throw new Error('Groq empty');
         return out;
     }
 
     async function callGemini(text, targetLang, apiKey) {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const resp = await fetch(url, {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const resp = await fetchWithTimeout(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -82,18 +89,18 @@ const NovelTranslator = (() => {
             })
         });
         if (!resp.ok) {
-            const err = new Error(`Gemini HTTP ${resp.status}`);
+            const err = new Error(`Gemini ${resp.status}`);
             err.status = resp.status;
             throw err;
         }
         const data = await resp.json();
         const out = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
-        if (!out) throw new Error('Gemini empty response');
+        if (!out) throw new Error('Gemini empty');
         return out;
     }
 
     async function callOpenRouter(text, targetLang, apiKey) {
-        const resp = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        const resp = await fetchWithTimeout('https://openrouter.ai/api/v1/chat/completions', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -101,7 +108,7 @@ const NovelTranslator = (() => {
                 'X-Title': 'Novel Scraper Pro'
             },
             body: JSON.stringify({
-                model: 'meta-llama/llama-3.3-70b-instruct:free',
+                model: 'google/gemma-3-27b-it:free',
                 temperature: 0.25,
                 messages: [
                     { role: 'system', content: buildSystemPrompt(targetLang) },
@@ -110,13 +117,13 @@ const NovelTranslator = (() => {
             })
         });
         if (!resp.ok) {
-            const err = new Error(`OpenRouter HTTP ${resp.status}`);
+            const err = new Error(`OpenRouter ${resp.status}`);
             err.status = resp.status;
             throw err;
         }
         const data = await resp.json();
         const out = data?.choices?.[0]?.message?.content?.trim();
-        if (!out) throw new Error('OpenRouter empty response');
+        if (!out) throw new Error('OpenRouter empty');
         return out;
     }
 
@@ -127,13 +134,13 @@ const NovelTranslator = (() => {
             tl: targetLang,
             dt: 't'
         });
-        const resp = await fetch(`https://translate.googleapis.com/translate_a/single?${params.toString()}`, {
+        const resp = await fetchWithTimeout(`https://translate.googleapis.com/translate_a/single?${params.toString()}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
             body: new URLSearchParams({ q: text }).toString()
         });
         if (!resp.ok) {
-            const err = new Error(`Google HTTP ${resp.status}`);
+            const err = new Error(`Google ${resp.status}`);
             err.status = resp.status;
             throw err;
         }
@@ -273,11 +280,12 @@ const NovelTranslator = (() => {
                 return { text: translated, provider: provider.label };
             } catch (err) {
                 stats.failovers++;
-                if (err.status === 401 || err.status === 403) {
-                    // Bad API key -> disable for this export session
+                stats.lastError = err.name === 'AbortError' ? `${provider.label} timeout` : (err.message || `${provider.label} err`);
+                if (err.status === 401 || err.status === 403 || err.status === 404) {
+                    // Bad API key or invalid model -> disable for this export session
                     provider.permanentFail = true;
                 } else {
-                    // 429 / 5xx / network -> temporary cooldown, try next provider immediately
+                    // 429 / 5xx / timeout -> temporary cooldown, try next provider immediately
                     provider.disabledUntil = Date.now() + COOLDOWN_MS;
                 }
             }
@@ -304,7 +312,7 @@ const NovelTranslator = (() => {
         const chapters = Array.isArray(bookData.chapters) ? bookData.chapters : [];
         const total = chapters.length;
         const pool = buildProviderPool(options.apiKeys || {});
-        const stats = { lastProvider: pool[0].label, failovers: 0 };
+        const stats = { lastProvider: pool[0].label, failovers: 0, lastError: '' };
         const startTime = Date.now();
 
         if (onProgress) {
@@ -372,7 +380,8 @@ const NovelTranslator = (() => {
                     percent: Math.round((completed / Math.max(1, total)) * 100),
                     etaSeconds,
                     provider: stats.lastProvider,
-                    failovers: stats.failovers
+                    failovers: stats.failovers,
+                    lastError: stats.lastError
                 });
             }
         }
@@ -387,7 +396,7 @@ const NovelTranslator = (() => {
 
     async function translateChunk(text, targetLang, apiKeys = {}) {
         const pool = buildProviderPool(apiKeys);
-        const stats = { lastProvider: pool[0].label, failovers: 0 };
+        const stats = { lastProvider: pool[0].label, failovers: 0, lastError: '' };
         const res = await translateWithFailover(text, targetLang, pool, stats);
         return res.text;
     }

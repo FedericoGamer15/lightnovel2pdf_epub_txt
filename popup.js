@@ -465,10 +465,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     exportData = await NovelTranslator.translateBook(
                         data,
                         translateLang,
-                        ({ chapterIndex, totalChapters, percent, etaSeconds, provider, failovers }) => {
+                        ({ chapterIndex, totalChapters, percent, etaSeconds, provider, failovers, lastError }) => {
                             const mainMsg = `🤖 ${t('status_translating')} [${langCode} · ${provider}]: ${chapterIndex} / ${totalChapters} (${percent}%)`;
-                            const warn = failovers > 0 ? ` · ↻ ${failovers}` : '';
-                            const etaMsg = `⏱ ${t('status_time_left')} ${formatEta(etaSeconds)}${warn}`;
+                            const errHint = (failovers > 0 && lastError) ? ` · (${lastError})` : '';
+                            const etaMsg = `⏱ ${t('status_time_left')} ${formatEta(etaSeconds)}${errHint}`;
                             setExportLog(mainMsg, etaMsg);
                             exportProgressFill.style.width = `${Math.max(4, Math.round(percent * 0.8))}%`;
                         },
