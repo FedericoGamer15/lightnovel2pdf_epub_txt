@@ -172,7 +172,7 @@
     // =========================================================================
     document.addEventListener('mouseover', (e) => {
         if (isNavMode || !document.getElementById('scraper-wizard-bar')) return;
-        if (e.target.closest('#scraper-wizard-bar')) return;
+        if (e.target.closest('#scraper-wizard-bar') || e.target.closest('#nsp-cover-modal')) return;
         e.preventDefault();
         e.stopPropagation();
 
@@ -191,7 +191,7 @@
 
     document.addEventListener('click', async (e) => {
         if (!document.getElementById('scraper-wizard-bar')) return;
-        if (e.target.closest('#scraper-wizard-bar')) return;
+        if (e.target.closest('#scraper-wizard-bar') || e.target.closest('#nsp-cover-modal')) return;
         if (isNavMode) return;
         e.preventDefault();
         e.stopPropagation();
@@ -224,11 +224,16 @@
                     if (m) src = m[1];
                 }
             }
+            let base64 = '';
             if (src) {
                 try {
-                    extraData.novelCover = await urlToBase64(src);
-                } catch (_) {}
+                    base64 = await urlToBase64(src);
+                } catch (_) {
+                    base64 = '';
+                }
             }
+            showCoverConfirmModal(base64, selector);
+            return;
         } else if (currentKey === 'synopsis') {
             extraData.novelSynopsis = NovelCleaner.normalizeWhitespace(element.innerText || '');
         }
@@ -267,6 +272,46 @@
             stopWizard();
             alert(getTrans('wiz_done'));
         }
+    }
+
+    function showCoverConfirmModal(base64, selector) {
+        document.getElementById('nsp-cover-modal')?.remove();
+        const modal = document.createElement('div');
+        modal.id = 'nsp-cover-modal';
+
+        const previewHtml = base64
+            ? `<img src="${base64}" alt="Cover preview">`
+            : `<div class="nsp-cover-modal-err">${getTrans('cover_preview_fail')}</div>`;
+
+        modal.innerHTML = `
+            <div class="nsp-cover-modal-card">
+                <h3>${getTrans('cover_preview_title')}</h3>
+                ${previewHtml}
+                <div class="nsp-cover-modal-btns">
+                    ${base64 ? `<button id="nsp-cover-ok" style="background:#16a34a;">✓ ${getTrans('cover_btn_confirm')}</button>` : ''}
+                    <button id="nsp-cover-upload-alt" style="background:#f59e0b; color:#0f172a;">📂 ${getTrans('wiz_btn_upload')}</button>
+                    <button id="nsp-cover-retry" style="background:#475569;">✕ ${getTrans('cover_btn_retry')}</button>
+                </div>
+            </div>
+        `;
+        document.documentElement.appendChild(modal);
+
+        modal.addEventListener('click', (ev) => ev.stopPropagation(), true);
+
+        const okBtn = document.getElementById('nsp-cover-ok');
+        if (okBtn) {
+            okBtn.onclick = async () => {
+                modal.remove();
+                await saveStepData('cover', selector, { novelCover: base64 });
+            };
+        }
+        document.getElementById('nsp-cover-upload-alt').onclick = () => {
+            modal.remove();
+            document.getElementById('scraper-file-input')?.click();
+        };
+        document.getElementById('nsp-cover-retry').onclick = () => {
+            modal.remove();
+        };
     }
 
     async function urlToBase64(url) {
@@ -324,9 +369,9 @@
     }
 
     // =========================================================================
-    // 4. FLOATING HUD (WITH PAUSE / RESUME / STOP)
+    // 4. FLOATING HUD (WITH PAUSE / RESUME / STOP & TWO-LINE AUTO-FIT LAYOUT)
     // =========================================================================
-    function showStatusPanel({ count, target, mode, subtext, isPaused }) {
+    function showStatusPanel({ count, target, mode, chapterLabel, etaText, subtext, isPaused }) {
         let p = document.getElementById('scraper-status-panel');
         if (!p) {
             p = document.createElement('div');
@@ -337,13 +382,15 @@
         const pct = (target > 0) ? Math.min(100, Math.round((count / target) * 100)) : 100;
         const countLabel = target > 0 ? `${count} / ${target} ${getTrans('hud_caps')}` : `${count} ${getTrans('hud_caps')}`;
         const pauseLabel = isPaused ? getTrans('hud_resume') : getTrans('hud_pause');
+        const etaLine = etaText || subtext || '';
 
         p.innerHTML = `
             <div class="nsp-hud-header">
                 <span class="nsp-hud-count">${countLabel}</span>
                 <span class="nsp-hud-mode">${mode === 'turbo' ? '⚡ TURBO' : '🌐 NAV'}</span>
             </div>
-            <div class="nsp-hud-sub">${subtext}</div>
+            ${chapterLabel ? `<div class="nsp-hud-chapter"></div>` : ''}
+            <div class="nsp-hud-eta"></div>
             <div class="nsp-hud-progress-track">
                 <div class="nsp-hud-progress-bar" style="width:${target > 0 ? pct : 100}%; ${target === 0 ? 'opacity:0.55;' : ''}"></div>
             </div>
@@ -353,11 +400,20 @@
             </div>
         `;
 
+        if (chapterLabel) {
+            p.querySelector('.nsp-hud-chapter').textContent = chapterLabel;
+        }
+        p.querySelector('.nsp-hud-eta').textContent = etaLine;
+
         document.getElementById('nsp-hud-pause').onclick = async () => {
             const st = await storageGet(['isPaused']);
             const nextPaused = !st.isPaused;
             await storageSet({ isPaused: nextPaused });
-            showStatusPanel({ count, target, mode, subtext: nextPaused ? getTrans('status_paused') : subtext, isPaused: nextPaused });
+            showStatusPanel({
+                count, target, mode, chapterLabel,
+                etaText: nextPaused ? getTrans('status_paused') : etaLine,
+                isPaused: nextPaused
+            });
             if (!nextPaused && mode === 'nav') {
                 runBrowserNavScraper();
             }
@@ -550,7 +606,8 @@
                     count: chapters.length,
                     target,
                     mode: 'turbo',
-                    subtext: extracted.title ? `${extracted.title.slice(0, 26)} • ${eta}` : eta,
+                    chapterLabel: extracted.title || '',
+                    etaText: eta,
                     isPaused: false
                 });
 

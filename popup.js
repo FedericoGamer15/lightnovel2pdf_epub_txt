@@ -27,9 +27,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const pdfFont = document.getElementById('pdf-font');
     const pdfFontSize = document.getElementById('pdf-fontsize');
     const fontSizeVal = document.getElementById('fontsize-val');
+    const translateSelect = document.getElementById('translate-select');
     const btnExport = document.getElementById('btn-export');
     const exportProgressWrap = document.getElementById('export-progress-wrap');
     const exportProgressFill = document.getElementById('export-progress-fill');
+    const coverThumb = document.getElementById('cover-thumb');
+    const coverStatus = document.getElementById('cover-status');
+    const btnCoverUpload = document.getElementById('btn-cover-upload');
+    const btnCoverRemove = document.getElementById('btn-cover-remove');
+    const popupCoverInput = document.getElementById('popup-cover-input');
     const metaTitle = document.getElementById('meta-title');
     const metaAuthor = document.getElementById('meta-author');
     const metaSynopsis = document.getElementById('meta-synopsis');
@@ -167,7 +173,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function updateUI() {
         chrome.storage.local.get([
             'isScraping', 'isPaused', 'chapters', 'selectors', 'totalChaptersTarget',
-            'engine', 'delayMs', 'novelTitle', 'novelAuthor', 'novelSynopsis',
+            'engine', 'delayMs', 'novelTitle', 'novelAuthor', 'novelSynopsis', 'novelCover',
             'exportPrefs'
         ], (data) => {
             const chapters = Array.isArray(data.chapters) ? data.chapters : [];
@@ -177,6 +183,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
             chaptersCountEl.textContent = count;
             wordsCountEl.textContent = formatWordCount(totalWords);
+
+            // Cover preview state
+            if (data.novelCover) {
+                coverThumb.src = data.novelCover;
+                coverThumb.classList.remove('hidden');
+                coverStatus.textContent = '✓ OK';
+                coverStatus.style.color = '#86efac';
+                btnCoverRemove.classList.remove('hidden');
+            } else {
+                coverThumb.removeAttribute('src');
+                coverThumb.classList.add('hidden');
+                coverStatus.textContent = t('cover_none');
+                coverStatus.style.color = '';
+                btnCoverRemove.classList.add('hidden');
+            }
 
             if (data.totalChaptersTarget !== undefined) inputTotal.value = data.totalChaptersTarget || '';
             if (data.engine) engineSelect.value = data.engine;
@@ -358,43 +379,74 @@ document.addEventListener('DOMContentLoaded', () => {
     metaAuthor.oninput = scheduleMetaSave;
     metaSynopsis.oninput = scheduleMetaSave;
 
-    // Export Handler (runs directly in popup — works on any tab, zero content-script bloat!)
+    // Cover Upload / Remove directly from Popup
+    btnCoverUpload.onclick = () => popupCoverInput.click();
+    popupCoverInput.onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            chrome.storage.local.set({ novelCover: ev.target.result }, updateUI);
+        };
+        reader.readAsDataURL(file);
+        popupCoverInput.value = '';
+    };
+    btnCoverRemove.onclick = () => {
+        chrome.storage.local.remove('novelCover', updateUI);
+    };
+
+    // Export Handler (runs directly in popup — supports optional on-demand translation!)
     btnExport.onclick = () => {
         btnExport.disabled = true;
         setStatus(t('status_generating'));
         exportProgressWrap.classList.remove('hidden');
-        exportProgressFill.style.width = '10%';
+        exportProgressFill.style.width = '5%';
+
+        const translateLang = translateSelect.value || 'original';
 
         chrome.storage.local.get(['chapters', 'novelTitle', 'novelAuthor', 'novelCover', 'novelSynopsis'], async (data) => {
             try {
-                const safeName = NovelCleaner.sanitizeFilename(data.novelTitle || 'novel');
+                let exportData = data;
+                const exportLang = (translateLang !== 'original') ? translateLang : currentLang;
+
+                if (translateLang !== 'original' && typeof NovelTranslator !== 'undefined') {
+                    exportData = await NovelTranslator.translateBook(data, translateLang, ({ chapterIndex, totalChapters, percent }) => {
+                        setStatus(`${t('status_translating')} ${chapterIndex} / ${totalChapters}...`);
+                        exportProgressFill.style.width = `${Math.max(5, Math.round(percent * 0.75))}%`;
+                    });
+                    setStatus(t('status_generating'));
+                }
+
                 if (selectedFormat === 'epub') {
-                    const bytes = NovelExporter.buildEpubBytes(data, { lang: currentLang });
+                    const bytes = NovelExporter.buildEpubBytes(exportData, { lang: exportLang });
                     exportProgressFill.style.width = '100%';
                     NovelExporter.downloadBlob(
                         new Blob([bytes], { type: 'application/epub+zip' }),
-                        `${safeName}.epub`
+                        NovelCleaner.buildExportFilename(exportData, 'epub', { translateLang })
                     );
                 } else if (selectedFormat === 'txt') {
-                    const txt = NovelExporter.buildTxtContent(data, { lang: currentLang });
+                    const txt = NovelExporter.buildTxtContent(exportData, { lang: exportLang });
                     exportProgressFill.style.width = '100%';
                     NovelExporter.downloadBlob(
                         new Blob([txt], { type: 'text/plain;charset=utf-8' }),
-                        `${safeName}.txt`
+                        NovelCleaner.buildExportFilename(exportData, 'txt', { translateLang })
                     );
                 } else {
                     const doc = await NovelExporter.generatePDF(
-                        data,
+                        exportData,
                         {
-                            lang: currentLang,
+                            lang: exportLang,
                             theme: pdfTheme.value,
                             pageSize: pdfSize.value,
                             fontFamily: pdfFont.value,
                             fontSize: parseInt(pdfFontSize.value, 10)
                         },
-                        (pct) => { exportProgressFill.style.width = `${pct}%`; }
+                        (pct) => {
+                            const scaled = (translateLang !== 'original') ? (75 + Math.round(pct * 0.25)) : pct;
+                            exportProgressFill.style.width = `${scaled}%`;
+                        }
                     );
-                    doc.save(`${safeName}_${pdfTheme.value}_${pdfSize.value}.pdf`);
+                    doc.save(NovelCleaner.buildExportFilename(exportData, 'pdf', { translateLang }));
                 }
                 setStatus(t('status_exported'), 'ok');
             } catch (err) {

@@ -127,7 +127,9 @@
     position: fixed !important;
     bottom: 20px !important;
     right: 20px !important;
-    width: 245px !important;
+    min-width: 265px !important;
+    max-width: 360px !important;
+    width: auto !important;
     background: rgba(15, 23, 42, 0.96) !important;
     color: #f8fafc !important;
     border: 1px solid #334155 !important;
@@ -144,6 +146,7 @@
     display: flex !important;
     justify-content: space-between !important;
     align-items: baseline !important;
+    gap: 12px !important;
     margin-bottom: 6px !important;
 }
 
@@ -151,6 +154,7 @@
     font-weight: 800 !important;
     font-size: 16px !important;
     color: #38bdf8 !important;
+    white-space: nowrap !important;
 }
 
 .nsp-hud-mode {
@@ -161,20 +165,31 @@
     padding: 2px 6px !important;
     border-radius: 4px !important;
     font-weight: 700 !important;
+    white-space: nowrap !important;
 }
 
-.nsp-hud-sub {
-    font-size: 11px !important;
+.nsp-hud-chapter {
+    font-size: 11.5px !important;
     color: #cbd5e1 !important;
-    margin-bottom: 8px !important;
+    margin-bottom: 3px !important;
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
+    max-width: 330px !important;
+}
+
+.nsp-hud-eta {
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    color: #7dd3fc !important;
+    margin-bottom: 8px !important;
+    white-space: normal !important;
+    line-height: 1.3 !important;
 }
 
 .nsp-hud-progress-track {
     width: 100% !important;
-    height: 5px !important;
+    height: 6px !important;
     background: #334155 !important;
     border-radius: 99px !important;
     overflow: hidden !important;
@@ -184,8 +199,67 @@
 .nsp-hud-progress-bar {
     height: 100% !important;
     background: linear-gradient(90deg, #38bdf8, #818cf8) !important;
-    width: 0% !important;
+    width: 0%;
     transition: width 0.25s ease !important;
+}
+
+/* Cover Preview Confirmation Modal */
+#nsp-cover-modal {
+    position: fixed !important;
+    inset: 0 !important;
+    background: rgba(2, 6, 23, 0.78) !important;
+    z-index: 2147483647 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-family: 'Segoe UI', system-ui, sans-serif !important;
+}
+.nsp-cover-modal-card {
+    background: #1e293b !important;
+    color: #f8fafc !important;
+    border: 1px solid #38bdf8 !important;
+    border-radius: 12px !important;
+    padding: 18px !important;
+    width: 320px !important;
+    max-width: 92vw !important;
+    text-align: center !important;
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65) !important;
+}
+.nsp-cover-modal-card h3 {
+    margin: 0 0 10px 0 !important;
+    font-size: 15px !important;
+    color: #ffffff !important;
+}
+.nsp-cover-modal-card img {
+    max-width: 100% !important;
+    max-height: 240px !important;
+    border-radius: 6px !important;
+    border: 1px solid #334155 !important;
+    margin-bottom: 12px !important;
+    background: #0f172a !important;
+}
+.nsp-cover-modal-err {
+    padding: 16px 10px !important;
+    background: rgba(239, 68, 68, 0.15) !important;
+    border: 1px solid rgba(239, 68, 68, 0.45) !important;
+    color: #fca5a5 !important;
+    border-radius: 8px !important;
+    font-size: 12.5px !important;
+    margin-bottom: 12px !important;
+}
+.nsp-cover-modal-btns {
+    display: flex !important;
+    gap: 8px !important;
+}
+.nsp-cover-modal-btns button {
+    flex: 1 !important;
+    padding: 8px 10px !important;
+    border: none !important;
+    border-radius: 6px !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+    color: #fff !important;
 }
 
 .nsp-hud-controls {

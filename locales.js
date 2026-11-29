@@ -1,7 +1,7 @@
 const TRANSLATIONS = {
     es: {
         app_title: "Novel Scraper Pro",
-        version_badge: "v6.0",
+        version_badge: "v6.1",
         btn_autodetect: "Auto-Detectar Página",
         btn_wizard: "Asistente Visual",
         is_new_novel: "Configura esta novela automáticamente o con el asistente visual.",
@@ -83,11 +83,23 @@ const TRANSLATIONS = {
         hud_caps: "Caps",
         hud_pause: "Pausar",
         hud_resume: "Seguir",
-        hud_stop: "Parar"
+        hud_stop: "Parar",
+        cover_preview_title: "Vista previa de la portada",
+        cover_preview_fail: "No se pudo cargar esta imagen (posible bloqueo de la web). Sube una desde tu PC o intenta con otra.",
+        cover_btn_confirm: "Confirmar",
+        cover_btn_retry: "Cancelar",
+        lbl_cover: "Portada:",
+        cover_none: "Sin portada detectada",
+        cover_change: "Subir / Cambiar",
+        cover_remove: "Quitar",
+        pdf_cover_failed: "Aviso: no se pudo insertar la imagen de portada.",
+        lbl_translate: "Traducir al exportar:",
+        translate_none: "Original (sin traducir)",
+        status_translating: "Traduciendo capítulo"
     },
     en: {
         app_title: "Novel Scraper Pro",
-        version_badge: "v6.0",
+        version_badge: "v6.1",
         btn_autodetect: "Auto-Detect Page",
         btn_wizard: "Visual Wizard",
         is_new_novel: "Configure this novel automatically or with the visual wizard.",
@@ -169,11 +181,23 @@ const TRANSLATIONS = {
         hud_caps: "Chaps",
         hud_pause: "Pause",
         hud_resume: "Resume",
-        hud_stop: "Stop"
+        hud_stop: "Stop",
+        cover_preview_title: "Cover Image Preview",
+        cover_preview_fail: "Could not load this image (site may block it). Upload one from your PC or retry.",
+        cover_btn_confirm: "Confirm",
+        cover_btn_retry: "Cancel",
+        lbl_cover: "Cover:",
+        cover_none: "No cover detected",
+        cover_change: "Upload / Change",
+        cover_remove: "Remove",
+        pdf_cover_failed: "Notice: cover image could not be embedded.",
+        lbl_translate: "Translate on export:",
+        translate_none: "Original (no translation)",
+        status_translating: "Translating chapter"
     },
     pt: {
         app_title: "Novel Scraper Pro",
-        version_badge: "v6.0",
+        version_badge: "v6.1",
         btn_autodetect: "Auto-Detectar Página",
         btn_wizard: "Assistente Visual",
         is_new_novel: "Configure esta novel automaticamente ou com o assistente visual.",
@@ -255,7 +279,19 @@ const TRANSLATIONS = {
         hud_caps: "Caps",
         hud_pause: "Pausar",
         hud_resume: "Continuar",
-        hud_stop: "Parar"
+        hud_stop: "Parar",
+        cover_preview_title: "Prévia da Capa",
+        cover_preview_fail: "Não foi possível carregar esta imagem (bloqueio do site). Envie do PC ou tente outra.",
+        cover_btn_confirm: "Confirmar",
+        cover_btn_retry: "Cancelar",
+        lbl_cover: "Capa:",
+        cover_none: "Nenhuma capa detectada",
+        cover_change: "Enviar / Trocar",
+        cover_remove: "Remover",
+        pdf_cover_failed: "Aviso: não foi possível inserir a imagem de capa.",
+        lbl_translate: "Traduzir ao exportar:",
+        translate_none: "Original (sem tradução)",
+        status_translating: "Traduzindo capítulo"
     }
 };
 

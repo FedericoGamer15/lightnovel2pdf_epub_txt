@@ -250,6 +250,29 @@
         #status-text.ok { color: #86efac; }
         #status-text.err { color: #fca5a5; }
 
+        .cover-preview-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 8px;
+        }
+        #cover-thumb {
+            width: 44px;
+            height: 62px;
+            object-fit: cover;
+            border-radius: 4px;
+            border: 1px solid #475569;
+            background: #0f172a;
+            flex-shrink: 0;
+        }
+        .cover-preview-info { flex: 1; min-width: 0; }
+        .cover-status { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+        .cover-actions { display: flex; gap: 5px; }
+        .btn-mini { padding: 5px 8px; font-size: 11px; border-radius: 5px; }
+
         .hidden { display: none !important; }
     </style>
 </head>
@@ -363,6 +386,20 @@
                 </div>
             </div>
 
+            <div class="field" style="margin-top:8px;">
+                <label for="translate-select" data-i18n="lbl_translate">Traducir al exportar:</label>
+                <select id="translate-select">
+                    <option value="original" data-i18n="translate_none">Original (sin traducir)</option>
+                    <option value="es">Español (ES)</option>
+                    <option value="en">English (EN)</option>
+                    <option value="pt">Português (PT)</option>
+                    <option value="fr">Français (FR)</option>
+                    <option value="de">Deutsch (DE)</option>
+                    <option value="it">Italiano (IT)</option>
+                    <option value="ja">日本語 (JA)</option>
+                </select>
+            </div>
+
             <button id="btn-export" class="btn-primary" data-i18n="btn_export_pdf">Descargar PDF</button>
             <div id="export-progress-wrap" class="progress-track hidden">
                 <div id="export-progress-fill" class="progress-fill"></div>
@@ -372,6 +409,20 @@
         <!-- Metadata Editor -->
         <details id="details-metadata">
             <summary data-i18n="section_metadata">Metadatos del Libro</summary>
+            <div class="field">
+                <label data-i18n="lbl_cover">Portada:</label>
+                <div class="cover-preview-row">
+                    <img id="cover-thumb" class="hidden" alt="Cover">
+                    <div class="cover-preview-info">
+                        <div id="cover-status" class="cover-status" data-i18n="cover_none">Sin portada detectada</div>
+                        <div class="cover-actions">
+                            <button type="button" id="btn-cover-upload" class="btn-mini btn-wizard" data-i18n="cover_change">Subir / Cambiar</button>
+                            <button type="button" id="btn-cover-remove" class="btn-mini btn-stop hidden" data-i18n="cover_remove">Quitar</button>
+                            <input type="file" id="popup-cover-input" accept="image/*" class="hidden">
+                        </div>
+                    </div>
+                </div>
+            </div>
             <div class="field">
                 <label for="meta-title" data-i18n="lbl_novel_title">Título:</label>
                 <input type="text" id="meta-title">
@@ -399,6 +450,7 @@
     <script src="jspdf.min.js"></script>
     <script src="locales.js"></script>
     <script src="cleaner.js"></script>
+    <script src="translator.js"></script>
     <script src="exporter.js"></script>
     <script src="popup.js"></script>
 </body>

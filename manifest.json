@@ -1,13 +1,16 @@
 {
   "manifest_version": 3,
   "name": "Novel Scraper Pro — PDF & EPUB",
-  "version": "6.0.1",
-  "description": "Descarga novelas web y ligeras a PDF (Claro/Oscuro/Sepia/Móvil), EPUB y TXT con detección inteligente y modo Turbo.",
+  "version": "6.1.0",
+  "description": "Descarga novelas web y ligeras a PDF (Claro/Oscuro/Sepia/Móvil), EPUB y TXT con detección inteligente, modo Turbo y traducción al exportar.",
   "permissions": [
     "activeTab",
     "scripting",
     "storage",
     "unlimitedStorage"
+  ],
+  "host_permissions": [
+    "https://translate.googleapis.com/*"
   ],
   "action": {
     "default_popup": "popup.html",

@@ -495,6 +495,7 @@ ${ncxPoints.join('\n')}
         }
 
         // Cover image (aspect-ratio safe, WebP/PNG/JPEG supported)
+        let coverFailed = false;
         const cover = await normalizeCoverForPdf(bookData.novelCover);
         if (cover) {
             try {
@@ -508,9 +509,25 @@ ${ncxPoints.join('\n')}
                 doc.addImage(cover.dataUrl, cover.format, (W - iW) / 2, y, iW, iH);
                 y += iH + (sizeKey === 'mobile' ? 6 : 10);
             } catch (_) {
-                y += 6;
+                coverFailed = true;
             }
-        } else {
+        } else if (bookData.novelCover) {
+            coverFailed = true;
+        }
+
+        if (coverFailed) {
+            const boxW = Math.min(maxTextW, sizeKey === 'mobile' ? 74 : 110);
+            const boxH = sizeKey === 'mobile' ? 16 : 20;
+            const boxX = (W - boxW) / 2;
+            doc.setDrawColor(theme.rule);
+            doc.rect(boxX, y, boxW, boxH);
+            doc.setFont(fontFamily, 'italic');
+            doc.setFontSize(sizeKey === 'mobile' ? 7.5 : 9);
+            doc.setTextColor(theme.muted);
+            const warnMsg = sanitize(t.pdf_cover_failed || 'Cover image could not be embedded.');
+            doc.text(doc.splitTextToSize(warnMsg, boxW - 6), W / 2, y + (boxH / 2) + 1, { align: 'center' });
+            y += boxH + (sizeKey === 'mobile' ? 6 : 10);
+        } else if (!cover) {
             y += 6;
         }
 

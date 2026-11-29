@@ -234,15 +234,52 @@ const NovelCleaner = (() => {
     }
 
     /**
-     * Sanitizes a string for safe cross-platform filenames.
+     * Sanitizes a string for safe cross-platform filenames while preserving readable spaces & hyphens.
      */
     function sanitizeFilename(name, fallback = 'novel') {
         const clean = String(name || '')
             .replace(/[<>:"/\\|?*\x00-\x1F]/g, '')
-            .replace(/\s+/g, '_')
+            .replace(/\s+/g, ' ')
             .trim()
-            .slice(0, 60);
+            .slice(0, 75);
         return clean || fallback;
+    }
+
+    /**
+     * Extracts a chapter number from a chapter title (e.g. "Chapter 50: Final" -> 50), or null.
+     */
+    function extractChapterNumber(title) {
+        if (!title) return null;
+        const m = /(?:cap(?:[ií]tulo|\.)?|chap(?:ter|\.)?|ch\.?|ep(?:isodio|isode|\.)?|#)\s*(\d+(?:\.\d+)?)/i.exec(title)
+            || /^\s*(\d+(?:\.\d+)?)\b/.exec(title);
+        return m ? m[1] : null;
+    }
+
+    /**
+     * Builds a clean, descriptive export filename including title, author, and chapter range:
+     * e.g. "I'm Spider-Man (MCU) - Author - 1-50 cap.pdf"
+     */
+    function buildExportFilename(bookData, ext, options = {}) {
+        const chapters = Array.isArray(bookData?.chapters) ? bookData.chapters : [];
+        const titlePart = sanitizeFilename(bookData?.novelTitle || 'Novel', 'Novel');
+        const authorPart = bookData?.novelAuthor ? sanitizeFilename(bookData.novelAuthor, '') : '';
+
+        let rangePart = '';
+        if (chapters.length > 0) {
+            const firstNum = extractChapterNumber(chapters[0]?.title) || '1';
+            const lastNum = extractChapterNumber(chapters[chapters.length - 1]?.title) || String(chapters.length);
+            rangePart = (firstNum === lastNum) ? `${firstNum} cap` : `${firstNum}-${lastNum} cap`;
+        }
+
+        const parts = [titlePart];
+        if (authorPart) parts.push(authorPart);
+        if (rangePart) parts.push(rangePart);
+
+        let base = parts.join(' - ');
+        if (options.translateLang && options.translateLang !== 'original') {
+            base += ` [${String(options.translateLang).toUpperCase()}]`;
+        }
+        return `${base}.${ext}`;
     }
 
     /**
@@ -462,6 +499,8 @@ const NovelCleaner = (() => {
         countWords,
         sanitizeForPdf,
         sanitizeFilename,
+        extractChapterNumber,
+        buildExportFilename,
         resolveUrl,
         isDisabledElement,
         isPrevControl,
