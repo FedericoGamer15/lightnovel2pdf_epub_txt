@@ -1,7 +1,7 @@
 const TRANSLATIONS = {
     es: {
         app_title: "Novel Scraper Pro",
-        version_badge: "v7.0",
+        version_badge: "v7.1",
         btn_autodetect: "Auto-Detectar Página",
         btn_wizard: "Asistente Visual",
         is_new_novel: "Configura esta novela automáticamente o con el asistente visual.",
@@ -93,11 +93,11 @@ const TRANSLATIONS = {
         cover_change: "Subir / Cambiar",
         cover_remove: "Quitar",
         pdf_cover_failed: "Aviso: no se pudo insertar la imagen de portada.",
-        btn_open_studio: "🧠 Traducir Offline (Abrir Estudio)"
+        btn_open_studio: "Traducir Offline (Abrir Estudio)"
     },
     en: {
         app_title: "Novel Scraper Pro",
-        version_badge: "v7.0",
+        version_badge: "v7.1",
         btn_autodetect: "Auto-Detect Page",
         btn_wizard: "Visual Wizard",
         is_new_novel: "Configure this novel automatically or with the visual wizard.",
@@ -189,11 +189,11 @@ const TRANSLATIONS = {
         cover_change: "Upload / Change",
         cover_remove: "Remove",
         pdf_cover_failed: "Notice: cover image could not be embedded.",
-        btn_open_studio: "🧠 Translate Offline (Open Studio)"
+        btn_open_studio: "Translate Offline (Open Studio)"
     },
     pt: {
         app_title: "Novel Scraper Pro",
-        version_badge: "v7.0",
+        version_badge: "v7.1",
         btn_autodetect: "Auto-Detectar Página",
         btn_wizard: "Assistente Visual",
         is_new_novel: "Configure esta novel automaticamente ou com o assistente visual.",
@@ -285,7 +285,7 @@ const TRANSLATIONS = {
         cover_change: "Enviar / Trocar",
         cover_remove: "Remover",
         pdf_cover_failed: "Aviso: não foi possível inserir a imagem de capa.",
-        btn_open_studio: "🧠 Traduzir Offline (Abrir Estúdio)"
+        btn_open_studio: "Traduzir Offline (Abrir Estúdio)"
     }
 };
 

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Novel Scraper Pro — PDF, EPUB & Offline AI",
-  "version": "7.0.2",
-  "description": "Descarga novelas web y ligeras a PDF (Claro/Oscuro/Sepia/Móvil), EPUB 3.0 y TXT con modo Turbo y traductor neuronal local 100% offline.",
+  "version": "7.1.0",
+  "description": "Descarga novelas web y ligeras a PDF (Claro/Oscuro/Sepia/Móvil), EPUB 3.0 y TXT con modo Turbo y traductor local Bergamot WASM.",
   "permissions": [
     "activeTab",
     "scripting",
@@ -10,10 +10,7 @@
     "unlimitedStorage"
   ],
   "host_permissions": [
-    "https://huggingface.co/*",
-    "https://*.hf.co/*",
-    "https://cdn-lfs.huggingface.co/*",
-    "https://cdn-lfs-us-1.huggingface.co/*"
+    "https://bergamot.s3.amazonaws.com/*"
   ],
   "content_security_policy": {
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
@@ -21,9 +18,8 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "lib/*.wasm",
-        "lib/*.mjs",
-        "lib/*.js"
+        "lib/bergamot/*",
+        "lib/bergamot/worker/*"
       ],
       "matches": ["<all_urls>"]
     }
