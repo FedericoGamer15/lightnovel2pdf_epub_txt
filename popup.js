@@ -465,11 +465,17 @@ document.addEventListener('DOMContentLoaded', () => {
                     exportData = await NovelTranslator.translateBook(
                         data,
                         translateLang,
-                        ({ chapterIndex, totalChapters, percent, etaSeconds, provider, failovers, lastError }) => {
-                            const mainMsg = `🤖 ${t('status_translating')} [${langCode} · ${provider}]: ${chapterIndex} / ${totalChapters} (${percent}%)`;
-                            const errHint = (failovers > 0 && lastError) ? ` · (${lastError})` : '';
-                            const etaMsg = `⏱ ${t('status_time_left')} ${formatEta(etaSeconds)}${errHint}`;
-                            setExportLog(mainMsg, etaMsg);
+                        ({ chapterIndex, totalChapters, percent, etaSeconds, provider, failovers, lastError, waitingSec }) => {
+                            if (waitingSec > 0) {
+                                const mainMsg = `⏳ [${langCode}] Pausado por límite API (${waitingSec}s) · ${chapterIndex} / ${totalChapters}`;
+                                const errHint = lastError ? `Motivo: ${lastError}` : '';
+                                setExportLog(mainMsg, errHint);
+                            } else {
+                                const mainMsg = `🤖 ${t('status_translating')} [${langCode} · ${provider}]: ${chapterIndex} / ${totalChapters} (${percent}%)`;
+                                const errHint = (failovers > 0 && lastError) ? ` · (${lastError})` : '';
+                                const etaMsg = `⏱ ${t('status_time_left')} ${formatEta(etaSeconds)}${errHint}`;
+                                setExportLog(mainMsg, etaMsg);
+                            }
                             exportProgressFill.style.width = `${Math.max(4, Math.round(percent * 0.8))}%`;
                         },
                         { apiKeys: data.aiKeys || {} }

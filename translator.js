@@ -28,7 +28,7 @@ const NovelTranslator = (() => {
     const AI_CHUNK_CHARS = 4200;       // Safe for Groq/Gemini free-tier TPM & fast responses
     const CLOUD_CHUNK_CHARS = 4200;    // Google Translate safe batch size
     const MYMEMORY_CHUNK_CHARS = 450;  // MyMemory GET limit (~500 bytes)
-    const COOLDOWN_MS = 65000;         // Cooldown after 429 before retrying provider
+    const COOLDOWN_MS = 25000;         // Cooldown after 429 before retrying provider
     const REQ_TIMEOUT_MS = 20000;      // Hard 20s timeout so a stalled API never hangs export
 
     function sleep(ms) {
@@ -262,36 +262,54 @@ const NovelTranslator = (() => {
     }
 
     /**
-     * Translates a single text block using the first healthy provider in the pool,
-     * failing over automatically if a provider returns 429 / auth error / 5xx.
+     * Translates a single text block using the first healthy provider in the pool.
+     * If all non-permanent-failed providers are in temporary 429 cooldown, waits
+     * (updating live countdown via onWait) instead of skipping chapters untranslated!
      */
-    async function translateWithFailover(text, targetLang, pool, stats) {
+    async function translateWithFailover(text, targetLang, pool, stats, onWait = null) {
         if (!text || !text.trim()) return { text, provider: pool[0]?.label || 'None' };
 
-        const now = Date.now();
-        for (const provider of pool) {
-            if (provider.permanentFail) continue;
-            if (provider.disabledUntil > now) continue;
+        for (let round = 0; round < 4; round++) {
+            const now = Date.now();
+            let triedAny = false;
 
-            try {
-                const translated = await provider.fn(text, targetLang);
-                stats.lastProvider = provider.label;
-                await sleep(provider.delayMs);
-                return { text: translated, provider: provider.label };
-            } catch (err) {
-                stats.failovers++;
-                stats.lastError = err.name === 'AbortError' ? `${provider.label} timeout` : (err.message || `${provider.label} err`);
-                if (err.status === 401 || err.status === 403 || err.status === 404) {
-                    // Bad API key or invalid model -> disable for this export session
-                    provider.permanentFail = true;
-                } else {
-                    // 429 / 5xx / timeout -> temporary cooldown, try next provider immediately
-                    provider.disabledUntil = Date.now() + COOLDOWN_MS;
+            for (const provider of pool) {
+                if (provider.permanentFail) continue;
+                if (provider.disabledUntil > now) continue;
+
+                triedAny = true;
+                try {
+                    const translated = await provider.fn(text, targetLang);
+                    stats.lastProvider = provider.label;
+                    await sleep(provider.delayMs);
+                    return { text: translated, provider: provider.label };
+                } catch (err) {
+                    stats.failovers++;
+                    stats.lastError = err.name === 'AbortError'
+                        ? `${provider.label} timeout`
+                        : (err.message || `${provider.label} err`);
+                    if (err.status === 401 || err.status === 403 || err.status === 404) {
+                        provider.permanentFail = true;
+                    } else {
+                        provider.disabledUntil = Date.now() + COOLDOWN_MS;
+                    }
                 }
+            }
+
+            // Check if any non-permanent providers are simply waiting for cooldown
+            const cooling = pool.filter(p => !p.permanentFail && p.disabledUntil > Date.now());
+            if (cooling.length === 0) break; // Every provider permanently failed
+
+            const waitMs = Math.max(1000, Math.min(...cooling.map(p => p.disabledUntil - Date.now())) + 300);
+            const totalWaitSec = Math.ceil(waitMs / 1000);
+            for (let sec = totalWaitSec; sec > 0; sec--) {
+                if (onWait) onWait(sec, stats.lastError);
+                await sleep(1000);
             }
         }
 
-        // All providers temporarily in cooldown -> keep original text cleanly
+        // Only after multiple full cooldown cycles still fail, fallback to original text
+        stats.untranslatedChunks++;
         return { text, provider: 'Original (fallback)' };
     }
 
@@ -312,8 +330,23 @@ const NovelTranslator = (() => {
         const chapters = Array.isArray(bookData.chapters) ? bookData.chapters : [];
         const total = chapters.length;
         const pool = buildProviderPool(options.apiKeys || {});
-        const stats = { lastProvider: pool[0].label, failovers: 0, lastError: '' };
+        const stats = { lastProvider: pool[0].label, failovers: 0, lastError: '', untranslatedChunks: 0 };
         const startTime = Date.now();
+
+        const reportWait = (chapterIdx) => (waitSec, lastError) => {
+            if (onProgress) {
+                onProgress({
+                    chapterIndex: chapterIdx,
+                    totalChapters: total,
+                    percent: Math.round((chapterIdx / Math.max(1, total)) * 100),
+                    etaSeconds: null,
+                    provider: stats.lastProvider,
+                    failovers: stats.failovers,
+                    lastError,
+                    waitingSec: waitSec
+                });
+            }
+        };
 
         if (onProgress) {
             onProgress({
@@ -322,15 +355,16 @@ const NovelTranslator = (() => {
                 percent: 0,
                 etaSeconds: null,
                 provider: stats.lastProvider,
-                failovers: 0
+                failovers: 0,
+                waitingSec: 0
             });
         }
 
         const titleRes = bookData.novelTitle
-            ? await translateWithFailover(bookData.novelTitle, targetLang, pool, stats)
+            ? await translateWithFailover(bookData.novelTitle, targetLang, pool, stats, reportWait(0))
             : { text: '' };
         const synRes = bookData.novelSynopsis
-            ? await translateWithFailover(bookData.novelSynopsis, targetLang, pool, stats)
+            ? await translateWithFailover(bookData.novelSynopsis, targetLang, pool, stats, reportWait(0))
             : { text: '' };
 
         const translatedChapters = new Array(total);
@@ -348,7 +382,7 @@ const NovelTranslator = (() => {
             const outItems = [];
             for (const batch of chunks) {
                 const joined = batch.join('\n\n');
-                const res = await translateWithFailover(joined, targetLang, pool, stats);
+                const res = await translateWithFailover(joined, targetLang, pool, stats, reportWait(idx));
                 const parts = res.text.split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
                 if (parts.length > 0) outItems.push(...parts);
                 else outItems.push(res.text);
