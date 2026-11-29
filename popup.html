@@ -5,17 +5,17 @@
     <title>Novel Scraper Pro</title>
     <style>
         :root {
-            --bg: #0f172a;
-            --card: #1e293b;
-            --card-border: #334155;
-            --text: #f1f5f9;
-            --muted: #94a3b8;
-            --accent: #38bdf8;
-            --accent-hover: #0ea5e9;
+            --bg: #09090b;
+            --card: #18181b;
+            --card-border: #27272a;
+            --text: #fafafa;
+            --muted: #a1a1aa;
+            --subtle: #71717a;
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
             --success: #22c55e;
-            --warn: #f59e0b;
-            --danger: #ef4444;
-            --input-bg: #0f172a;
+            --warn: #d97706;
+            --danger: #dc2626;
         }
 
         * { box-sizing: border-box; }
@@ -23,177 +23,243 @@
             width: 360px;
             margin: 0;
             padding: 0;
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
             background: var(--bg);
             color: var(--text);
             font-size: 13px;
+            -webkit-font-smoothing: antialiased;
         }
 
         .header {
-            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            background: var(--bg);
             border-bottom: 1px solid var(--card-border);
-            padding: 12px 14px;
+            padding: 14px 16px;
             display: flex;
             justify-content: space-between;
             align-items: center;
         }
-        .header-left { display: flex; align-items: center; gap: 7px; }
-        .header h2 { margin: 0; font-size: 15px; font-weight: 700; color: #fff; }
+        .header-left { display: flex; align-items: baseline; gap: 8px; }
+        .header h2 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            color: var(--text);
+        }
         .badge {
             font-size: 10px;
-            font-weight: 700;
-            background: rgba(56, 189, 248, 0.18);
-            color: var(--accent);
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            color: var(--muted);
+            border: 1px solid var(--card-border);
+            background: var(--card);
             padding: 2px 6px;
-            border-radius: 99px;
+            border-radius: 4px;
         }
 
         select#lang-select {
-            background: #334155;
-            color: #fff;
-            border: 1px solid #475569;
-            padding: 3px 6px;
-            border-radius: 5px;
+            background: var(--card);
+            color: var(--text);
+            border: 1px solid var(--card-border);
+            padding: 4px 8px;
+            border-radius: 6px;
             font-size: 11px;
+            font-weight: 600;
             cursor: pointer;
         }
 
-        .content { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+        .content { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
 
         .card {
             background: var(--card);
             border: 1px solid var(--card-border);
-            border-radius: 10px;
-            padding: 12px;
+            border-radius: 8px;
+            padding: 14px;
         }
 
         .profile-pill {
             display: inline-flex;
             align-items: center;
-            gap: 5px;
+            gap: 6px;
             font-size: 11px;
-            background: rgba(34, 197, 94, 0.15);
-            color: #86efac;
+            font-weight: 500;
+            color: #a1a1aa;
+            border: 1px solid var(--card-border);
+            background: var(--bg);
             padding: 3px 8px;
-            border-radius: 99px;
-            margin-bottom: 8px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+        }
+        .profile-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--success);
+            border-radius: 2px;
+            display: inline-block;
         }
 
         .stats-row {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 8px;
-            margin-bottom: 10px;
+            margin-bottom: 12px;
         }
         .stat-box {
-            background: rgba(15, 23, 42, 0.65);
+            background: var(--bg);
             border: 1px solid var(--card-border);
-            border-radius: 8px;
-            padding: 8px;
-            text-align: center;
+            border-radius: 6px;
+            padding: 10px 12px;
+            text-align: left;
         }
-        .stat-num { font-size: 22px; font-weight: 800; color: var(--accent); line-height: 1.1; }
-        .stat-lbl { font-size: 10px; color: var(--muted); letter-spacing: 0.8px; margin-top: 2px; }
+        .stat-num {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            font-variant-numeric: tabular-nums;
+            color: var(--text);
+            line-height: 1.1;
+        }
+        .stat-lbl {
+            font-size: 10px;
+            color: var(--subtle);
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            margin-top: 4px;
+        }
 
-        .btn-row { display: flex; gap: 7px; }
+        .btn-row { display: flex; gap: 8px; }
         button {
             width: 100%;
             padding: 9px 10px;
-            border: none;
-            border-radius: 7px;
-            font-weight: 700;
+            border: 1px solid transparent;
+            border-radius: 6px;
+            font-weight: 600;
             font-size: 12.5px;
             cursor: pointer;
-            transition: opacity 0.15s, transform 0.1s;
-            color: #fff;
+            transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+            color: var(--text);
         }
-        button:hover { opacity: 0.92; }
-        button:active { transform: scale(0.99); }
         button:disabled { opacity: 0.45; cursor: not-allowed; }
 
-        .btn-primary { background: #0284c7; }
-        .btn-accent { background: linear-gradient(135deg, #2563eb, #0ea5e9); }
-        .btn-wizard { background: #f59e0b; color: #0f172a; }
-        .btn-start { background: #16a34a; }
-        .btn-pause { background: #d97706; }
-        .btn-stop { background: #dc2626; }
+        .btn-primary, .btn-accent, .btn-start {
+            background: var(--accent);
+            color: #ffffff;
+        }
+        .btn-primary:hover:not(:disabled),
+        .btn-accent:hover:not(:disabled),
+        .btn-start:hover:not(:disabled) {
+            background: var(--accent-hover);
+        }
+
+        .btn-wizard, .btn-secondary {
+            background: var(--bg);
+            border-color: var(--card-border);
+            color: var(--text);
+        }
+        .btn-wizard:hover:not(:disabled),
+        .btn-secondary:hover:not(:disabled) {
+            border-color: #52525b;
+        }
+
+        .btn-pause {
+            background: var(--bg);
+            border-color: var(--card-border);
+            color: #fbbf24;
+        }
+        .btn-pause:hover:not(:disabled) { border-color: var(--warn); }
+
+        .btn-stop {
+            background: var(--bg);
+            border-color: var(--card-border);
+            color: #f87171;
+        }
+        .btn-stop:hover:not(:disabled) { border-color: var(--danger); }
+
         .btn-clear {
             background: transparent;
-            border: 1px solid #475569;
+            border: 1px solid var(--card-border);
             color: var(--muted);
-            font-size: 11px;
-            padding: 6px;
+            font-size: 11.5px;
+            padding: 7px;
         }
-        .btn-clear:hover { border-color: var(--danger); color: #fca5a5; }
+        .btn-clear:hover { border-color: var(--danger); color: #f87171; }
 
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-        .field { margin-bottom: 8px; }
+        .field { margin-bottom: 10px; }
         .field:last-child { margin-bottom: 0; }
         .field label {
             display: block;
-            font-size: 11px;
+            font-size: 10.5px;
             color: var(--muted);
             font-weight: 600;
-            margin-bottom: 3px;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            margin-bottom: 4px;
         }
         .field input, .field select, .field textarea {
             width: 100%;
-            padding: 7px 8px;
-            background: var(--input-bg);
-            border: 1px solid #334155;
+            padding: 7px 9px;
+            background: var(--bg);
+            border: 1px solid var(--card-border);
             border-radius: 6px;
             color: var(--text);
-            font-size: 12px;
+            font-size: 12.5px;
             font-family: inherit;
         }
-        .field textarea { resize: vertical; min-height: 48px; }
+        .field input:focus, .field select:focus, .field textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+        .field textarea { resize: vertical; min-height: 52px; }
 
         /* Format segmented tabs */
         .format-tabs {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 5px;
-            margin-bottom: 10px;
+            gap: 6px;
+            margin-bottom: 12px;
         }
         .format-tab {
-            background: var(--input-bg);
-            border: 1px solid #334155;
+            background: var(--bg);
+            border: 1px solid var(--card-border);
             color: var(--muted);
             padding: 6px;
             font-size: 12px;
+            font-weight: 600;
             border-radius: 6px;
         }
         .format-tab.active {
-            background: rgba(56, 189, 248, 0.16);
-            border-color: var(--accent);
-            color: #fff;
+            background: var(--text);
+            border-color: var(--text);
+            color: var(--bg);
         }
 
         /* Collapsible details */
         details {
             background: var(--card);
             border: 1px solid var(--card-border);
-            border-radius: 10px;
-            padding: 8px 12px;
+            border-radius: 8px;
+            padding: 10px 14px;
         }
         summary {
             cursor: pointer;
-            font-weight: 700;
+            font-weight: 600;
             font-size: 12px;
-            color: #e2e8f0;
+            letter-spacing: -0.01em;
+            color: var(--text);
             user-select: none;
             list-style: none;
             display: flex;
             justify-content: space-between;
             align-items: center;
         }
-        summary::after { content: "▾"; color: var(--muted); }
-        details[open] summary { margin-bottom: 10px; }
-        details[open] summary::after { content: "▴"; }
+        summary::after { content: "+"; color: var(--subtle); font-weight: 400; font-size: 15px; }
+        details[open] summary { margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--card-border); }
+        details[open] summary::after { content: "-"; }
 
         /* Chapter manager list */
         .chapter-list {
-            max-height: 145px;
+            max-height: 150px;
             overflow-y: auto;
             display: flex;
             flex-direction: column;
@@ -203,76 +269,77 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 6px;
-            background: rgba(15, 23, 42, 0.65);
-            padding: 5px 8px;
-            border-radius: 5px;
-            font-size: 11px;
+            gap: 8px;
+            background: var(--bg);
+            border: 1px solid var(--card-border);
+            padding: 6px 8px;
+            border-radius: 6px;
+            font-size: 11.5px;
         }
         .chapter-item-title {
             flex: 1;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
+            color: var(--text);
         }
-        .chapter-item-words { color: var(--muted); font-size: 10px; flex-shrink: 0; }
+        .chapter-item-words {
+            color: var(--subtle);
+            font-size: 10.5px;
+            font-variant-numeric: tabular-nums;
+            flex-shrink: 0;
+        }
         .chapter-del-btn {
             width: auto;
             padding: 2px 6px;
             font-size: 10px;
-            background: rgba(239, 68, 68, 0.2);
-            color: #fca5a5;
+            background: transparent;
+            border: 1px solid var(--card-border);
+            color: var(--muted);
             border-radius: 4px;
         }
+        .chapter-del-btn:hover { border-color: var(--danger); color: #f87171; }
 
         /* Export progress */
         .progress-track {
             width: 100%;
-            height: 7px;
-            background: #0f172a;
-            border-radius: 99px;
+            height: 5px;
+            background: var(--bg);
+            border: 1px solid var(--card-border);
+            border-radius: 4px;
             overflow: hidden;
-            margin-top: 8px;
+            margin-top: 10px;
         }
         .progress-fill {
             height: 100%;
             width: 0%;
-            background: linear-gradient(90deg, #38bdf8, #818cf8);
+            background: var(--accent);
             transition: width 0.2s ease;
         }
         #export-log {
-            margin-top: 6px;
-            padding: 6px 8px;
-            background: rgba(15, 23, 42, 0.75);
-            border: 1px solid #334155;
+            margin-top: 8px;
+            padding: 8px 10px;
+            background: var(--bg);
+            border: 1px solid var(--card-border);
             border-radius: 6px;
-            font-size: 11px;
-            line-height: 1.4;
-            color: #e2e8f0;
+            font-size: 11.5px;
+            line-height: 1.45;
+            color: var(--muted);
         }
         #export-log .log-eta {
-            color: #7dd3fc;
+            color: var(--text);
             font-weight: 600;
             display: block;
             margin-top: 2px;
         }
 
-        #status-text {
-            font-size: 11.5px;
-            color: var(--muted);
-            text-align: center;
-            min-height: 16px;
-        }
-        #status-text.ok { color: #86efac; }
-        #status-text.err { color: #fca5a5; }
-
         .cover-preview-row {
             display: flex;
             align-items: center;
             gap: 10px;
-            background: rgba(15, 23, 42, 0.65);
+            background: var(--bg);
             border: 1px solid var(--card-border);
-            border-radius: 8px;
+            border-radius: 6px;
             padding: 8px;
         }
         #cover-thumb {
@@ -280,14 +347,23 @@
             height: 62px;
             object-fit: cover;
             border-radius: 4px;
-            border: 1px solid #475569;
-            background: #0f172a;
+            border: 1px solid var(--card-border);
+            background: var(--card);
             flex-shrink: 0;
         }
         .cover-preview-info { flex: 1; min-width: 0; }
         .cover-status { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
-        .cover-actions { display: flex; gap: 5px; }
+        .cover-actions { display: flex; gap: 6px; }
         .btn-mini { padding: 5px 8px; font-size: 11px; border-radius: 5px; }
+
+        #status-text {
+            font-size: 11.5px;
+            color: var(--subtle);
+            text-align: left;
+            min-height: 16px;
+        }
+        #status-text.ok { color: #86efac; }
+        #status-text.err { color: #f87171; }
 
         .hidden { display: none !important; }
     </style>
@@ -296,7 +372,7 @@
     <div class="header">
         <div class="header-left">
             <h2 data-i18n="app_title">Novel Scraper Pro</h2>
-            <span class="badge" data-i18n="version_badge">v6.0</span>
+            <span class="badge" data-i18n="version_badge">v7.3</span>
         </div>
         <select id="lang-select" aria-label="Language">
             <option value="es">ES</option>
@@ -309,7 +385,7 @@
         <!-- Setup / Detection Card -->
         <div class="card">
             <div id="profile-pill" class="profile-pill hidden">
-                <span>✓</span><span data-i18n="profile_loaded">Perfil del sitio cargado</span>
+                <span class="profile-dot"></span><span data-i18n="profile_loaded">Perfil del sitio cargado</span>
             </div>
             <div class="btn-row">
                 <button id="btn-autodetect" class="btn-accent" data-i18n="btn_autodetect">Auto-Detectar Página</button>
@@ -333,19 +409,19 @@
             <div id="scraper-options">
                 <div class="grid-2 field">
                     <div>
-                        <label for="engine-select" data-i18n="lbl_engine">Motor:</label>
+                        <label for="engine-select" data-i18n="lbl_engine">Motor</label>
                         <select id="engine-select">
                             <option value="turbo" data-i18n="engine_turbo">Turbo Fetch (Rápido)</option>
                             <option value="nav" data-i18n="engine_nav">Navegador (Anti-bloqueo)</option>
                         </select>
                     </div>
                     <div>
-                        <label for="delay-input" data-i18n="lbl_delay">Pausa (ms):</label>
+                        <label for="delay-input" data-i18n="lbl_delay">Pausa (ms)</label>
                         <input type="number" id="delay-input" min="100" max="5000" step="50" value="250">
                     </div>
                 </div>
                 <div class="field">
-                    <label for="total-chapters-input" data-i18n="lbl_total_caps">Límite de capítulos (0 = todos):</label>
+                    <label for="total-chapters-input" data-i18n="lbl_total_caps">Límite de capítulos (0 = todos)</label>
                     <input type="number" id="total-chapters-input" min="0" placeholder="Ej: 150">
                 </div>
             </div>
@@ -359,7 +435,7 @@
 
         <!-- Export Studio Card -->
         <div id="panel-export" class="card hidden">
-            <div class="field" style="margin-bottom:6px;">
+            <div class="field" style="margin-bottom:8px;">
                 <label data-i18n="section_export">Exportar Libro</label>
             </div>
             <div class="format-tabs">
@@ -371,7 +447,7 @@
             <div id="pdf-options">
                 <div class="grid-2 field">
                     <div>
-                        <label for="pdf-theme" data-i18n="lbl_theme">Tema PDF:</label>
+                        <label for="pdf-theme" data-i18n="lbl_theme">Tema PDF</label>
                         <select id="pdf-theme">
                             <option value="light" data-i18n="theme_light">Claro</option>
                             <option value="dark" data-i18n="theme_dark">Oscuro</option>
@@ -379,7 +455,7 @@
                         </select>
                     </div>
                     <div>
-                        <label for="pdf-size" data-i18n="lbl_page_size">Tamaño:</label>
+                        <label for="pdf-size" data-i18n="lbl_page_size">Tamaño</label>
                         <select id="pdf-size">
                             <option value="a4" data-i18n="size_a4">A4</option>
                             <option value="mobile" data-i18n="size_mobile">Móvil / 6"</option>
@@ -389,21 +465,21 @@
                 </div>
                 <div class="grid-2 field">
                     <div>
-                        <label for="pdf-font" data-i18n="lbl_font">Fuente:</label>
+                        <label for="pdf-font" data-i18n="lbl_font">Fuente</label>
                         <select id="pdf-font">
                             <option value="serif" data-i18n="font_serif">Serif (Libro)</option>
                             <option value="sans" data-i18n="font_sans">Sans (Moderna)</option>
                         </select>
                     </div>
                     <div>
-                        <label for="pdf-fontsize"><span data-i18n="lbl_font_size">Tamaño letra:</span> <strong id="fontsize-val">11</strong>pt</label>
+                        <label for="pdf-fontsize"><span data-i18n="lbl_font_size">Tamaño letra</span> · <strong id="fontsize-val">11</strong>pt</label>
                         <input type="range" id="pdf-fontsize" min="9" max="16" value="11" style="padding:2px 0;">
                     </div>
                 </div>
             </div>
 
             <button id="btn-export" class="btn-primary" data-i18n="btn_export_pdf">Descargar PDF</button>
-            <button id="btn-open-studio" class="btn-accent" style="margin-top:7px;" data-i18n="btn_open_studio">🧠 Traducir Offline (Abrir Estudio)</button>
+            <button id="btn-open-studio" class="btn-secondary" style="margin-top:8px;" data-i18n="btn_open_studio">Traducir Offline (Abrir Estudio)</button>
             <div id="export-progress-wrap" class="progress-track hidden">
                 <div id="export-progress-fill" class="progress-fill"></div>
             </div>
@@ -414,13 +490,13 @@
         <details id="details-metadata">
             <summary data-i18n="section_metadata">Metadatos del Libro</summary>
             <div class="field">
-                <label data-i18n="lbl_cover">Portada:</label>
+                <label data-i18n="lbl_cover">Portada</label>
                 <div class="cover-preview-row">
-                    <img id="cover-thumb" class="hidden" alt="Cover">
+                    <img id="cover-thumb" class="hidden" alt="Portada">
                     <div class="cover-preview-info">
                         <div id="cover-status" class="cover-status" data-i18n="cover_none">Sin portada detectada</div>
                         <div class="cover-actions">
-                            <button type="button" id="btn-cover-upload" class="btn-mini btn-wizard" data-i18n="cover_change">Subir / Cambiar</button>
+                            <button type="button" id="btn-cover-upload" class="btn-mini btn-secondary" data-i18n="cover_change">Subir / Cambiar</button>
                             <button type="button" id="btn-cover-remove" class="btn-mini btn-stop hidden" data-i18n="cover_remove">Quitar</button>
                             <input type="file" id="popup-cover-input" accept="image/*" class="hidden">
                         </div>
@@ -428,15 +504,15 @@
                 </div>
             </div>
             <div class="field">
-                <label for="meta-title" data-i18n="lbl_novel_title">Título:</label>
+                <label for="meta-title" data-i18n="lbl_novel_title">Título</label>
                 <input type="text" id="meta-title">
             </div>
             <div class="field">
-                <label for="meta-author" data-i18n="lbl_novel_author">Autor:</label>
+                <label for="meta-author" data-i18n="lbl_novel_author">Autor</label>
                 <input type="text" id="meta-author">
             </div>
             <div class="field">
-                <label for="meta-synopsis" data-i18n="lbl_novel_synopsis">Sinopsis:</label>
+                <label for="meta-synopsis" data-i18n="lbl_novel_synopsis">Sinopsis</label>
                 <textarea id="meta-synopsis"></textarea>
             </div>
         </details>

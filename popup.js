@@ -460,17 +460,17 @@ document.addEventListener('DOMContentLoaded', () => {
                         },
                         (pct) => {
                             exportProgressFill.style.width = `${pct}%`;
-                            setExportLog(`📄 ${t('status_generating')} (${pct}%)`);
+                            setExportLog(`${t('status_generating')} (${pct}%)`);
                         }
                     );
                     doc.save(NovelCleaner.buildExportFilename(data, 'pdf'));
                 }
                 setStatus(t('status_exported'), 'ok');
-                setExportLog(`✓ ${t('status_exported')}`);
+                setExportLog(t('status_exported'));
             } catch (err) {
                 console.error('Export failed:', err);
                 setStatus(t('status_export_error'), 'err');
-                setExportLog(`✕ ${t('status_export_error')}`);
+                setExportLog(t('status_export_error'));
             } finally {
                 btnExport.disabled = false;
                 setTimeout(() => exportProgressWrap.classList.add('hidden'), 1500);
