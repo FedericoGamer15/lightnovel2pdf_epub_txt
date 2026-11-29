@@ -572,12 +572,24 @@ const NovelCleaner = (() => {
     }
 
     /**
-     * Fixes missing spaces after punctuation in poorly-formatted web novel synopses
-     * (e.g., "Spider-Man.Main" -> "Spider-Man. Main") before translation.
+     * Built-in web-novel / fanfic metadata terms for EN -> ES that lightweight NMT
+     * models frequently mangle (e.g., "Male Lead" -> "Lídida masculina").
+     */
+    const BUILTIN_WEB_NOVEL_ES = [
+        { source: 'Male Lead', target: 'Protagonista masculino' },
+        { source: 'Female Lead', target: 'Protagonista femenina' },
+        { source: 'Main Character', target: 'Protagonista' },
+        { source: 'Love Interest', target: 'Interés amoroso' },
+        { source: "Author's Note", target: 'Nota del autor' }
+    ];
+
+    /**
+     * Fixes missing spaces after punctuation/parentheses in poorly-formatted web novel
+     * synopses (e.g. "Spider-Man.Male", "(Tom Holland)Female", "5'8.(A/N:") before translation.
      */
     function preCleanForTranslation(text) {
         return String(text || '')
-            .replace(/([a-z0-9\)])\.([A-Z])/g, '$1. $2')
+            .replace(/([a-z0-9\)])\.([A-Z\(])/g, '$1. $2')
             .replace(/([a-z0-9])\)([A-Z])/g, '$1) $2');
     }
 
@@ -620,14 +632,15 @@ const NovelCleaner = (() => {
     }
 
     /**
-     * Restores missing Spanish opening question marks (¿) when NMT omits them.
+     * Restores missing Spanish opening question marks (¿) when NMT omits them,
+     * placing ¿ cleanly AFTER any leading dash/quote (e.g. "- ¿Qué hora es?").
      */
     function polishSpanish(text) {
         return String(text || '').replace(
-            /(?<=^|[.!?\n"'«»—-])(\s*)([^¿¡.!?\n"'«»]+?\?)/g,
-            (match, spaces, question) => {
+            /(?<=^|[.!?\n"'«»—-])([\s—-]*)([^¿¡.!?\n"'«»—-][^¿¡.!?\n"'«»]*?\?)/g,
+            (match, lead, question) => {
                 if (question.includes('¿')) return match;
-                return `${spaces}¿${question}`;
+                return `${lead}¿${question}`;
             }
         );
     }
@@ -653,6 +666,7 @@ const NovelCleaner = (() => {
         contentHash,
         extractProperNames,
         parseGlossary,
+        BUILTIN_WEB_NOVEL_ES,
         preCleanForTranslation,
         shieldTerms,
         unshieldTerms,

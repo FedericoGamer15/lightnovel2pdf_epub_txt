@@ -221,7 +221,12 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             if (pair !== 'original') {
                 const tr = getTranslator();
-                const glossaryEntries = NovelCleaner.parseGlossary(glossaryEl.value);
+                const userGlossary = NovelCleaner.parseGlossary(glossaryEl.value);
+                const userSources = new Set(userGlossary.map(g => g.source));
+                const builtinExtra = (fromLang === 'en' && toLang === 'es')
+                    ? NovelCleaner.BUILTIN_WEB_NOVEL_ES.filter(g => !userSources.has(g.source))
+                    : [];
+                const glossaryEntries = [...userGlossary, ...builtinExtra].sort((a, b) => b.source.length - a.source.length);
                 progressTitle.textContent = `Cargando modelo Bergamot (${fromLang.toUpperCase()} -> ${toLang.toUpperCase()})...`;
                 logMain.textContent = glossaryEntries.length
                     ? `Descargando/cargando modelo (~17 MB) con ${glossaryEntries.length} términos protegidos...`

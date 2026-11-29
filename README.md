@@ -3,9 +3,9 @@
 
 # 📖 Novel Scraper Pro — PDF & EPUB Extension
 
-![Version](https://img.shields.io/badge/version-6.0.0-blue.svg) ![Manifest](https://img.shields.io/badge/manifest-v3-green.svg) ![License](https://img.shields.io/badge/license-MIT-orange.svg)
+![Version](https://img.shields.io/badge/version-7.2.3-blue.svg) ![Manifest](https://img.shields.io/badge/manifest-v3-green.svg) ![License](https://img.shields.io/badge/license-MIT-orange.svg)
 
-**Novel Scraper Pro** es una extensión de Chrome, Brave y Edge diseñada para capturar, limpiar y compilar novelas web, novelas ligeras y fanfics en archivos **PDF profesionales**, **EPUB 3.0** (Kindle, Kobo, Moon+ Reader, Apple Books) y **TXT**, 100% en tu navegador y sin servidores externos.
+**Novel Scraper Pro** es una extensión de Chrome, Brave y Edge diseñada para capturar, limpiar, traducir **100% offline** y compilar novelas web, novelas ligeras y fanfics en archivos **PDF profesionales**, **EPUB 3.0** (Kindle, Kobo, Moon+ Reader, Apple Books) y **TXT**, todo en tu navegador sin servidores externos ni API keys.
 
 ## 🎥 Demo en Video
 

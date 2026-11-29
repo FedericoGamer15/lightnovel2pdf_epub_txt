@@ -5,6 +5,13 @@
 
 Todos los cambios notables de este proyecto serán documentados en este archivo.
 
+## [7.2.3] - Estudio Offline Bergamot WASM + Escudo de Nombres
+### Añadido
+- **Traductor Neuronal Local 100% Offline (`studio.html` / `studio.js`):** motor **Bergamot C++ WASM** (Firefox Translations) multi-worker en pestaña dedicada — ~10x–20x más rápido que ONNX, cero API keys y cero errores `429`.
+- **Glosario / Escudo de Nombres con auto-detección:** escanea la primera mitad de los capítulos para proteger nombres propios (`Peter`, `May`, `Ancient One`, etc.) mediante placeholders sensibles a mayúsculas, más términos base de novelas web (`Male Lead` / `Female Lead`).
+- **Métricas en vivo:** cronómetro de **Tiempo transcurrido**, **ETA restante**, selector de rango de capítulos y vista previa en vivo.
+- **Portadas y nombres de archivo:** modal de confirmación de portada, miniatura en el popup y nombres de exportación con rango (`Título - Autor - 1-50 cap [ES].pdf`).
+
 ## [6.0.0] - Edición Pro (PDF Pro + EPUB 3.0 + Motor Turbo)
 ### Añadido
 - **Exportación nativa a EPUB 3.0** (sin dependencias externas, con portada, `nav.xhtml` y `toc.ncx` para Kindle/Kobo/Apple Books/Calibre) y **TXT limpio**.
