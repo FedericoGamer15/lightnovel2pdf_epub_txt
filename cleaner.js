@@ -1,0 +1,400 @@
+/**
+ * Novel Scraper Pro v6.0 — Smart DOM Cleaner, Selector Generator & Auto-Detector
+ * Works in both browser content-script context and Node.js (for automated auditing/testing).
+ */
+
+const NovelCleaner = (() => {
+    // Selectors for noise/ad elements inside chapter containers
+    const NOISE_SELECTORS = [
+        'script', 'style', 'noscript', 'iframe', 'ins', 'svg', 'form', 'input', 'button',
+        '.ads', '.ad', '.advert', '.advertisement', '.adsbygoogle', '.google-auto-placed',
+        '.sharedaddy', '.share-buttons', '.social-share', '.jp-relatedposts',
+        '.chapter-nav', '.nav-links', '.post-navigation', '.wp-block-buttons',
+        '.comments', '#comments', '.disqus_thread', '.patreon', '.ko-fi', '.donate',
+        '[class*="ad-container"]', '[class*="banner"]', '[id*="google_ads"]',
+        '[style*="display: none"]', '[style*="display:none"]', '[hidden]'
+    ];
+
+    // Common promo/watermark line patterns to strip from extracted text
+    const NOISE_LINE_PATTERNS = [
+        /^read\s+(latest|more)?\s*chapters?\s+(at|on)\s+/i,
+        /^this\s+chapter\s+is\s+updated\s+by\s+/i,
+        /^please\s+support\s+(us|the\s+author|the\s+translator)/i,
+        /^prev(ious)?\s+chapter\s*\|?\s*next\s+chapter$/i,
+        /^cap[ií]tulo\s+anterior\s*\|?\s*(siguiente|pr[oó]ximo)\s+cap[ií]tulo$/i,
+        /^table\s+of\s+contents$/i,
+        /^advertisement$/i
+    ];
+
+    // Common CSS selectors across popular web-novel & light-novel sites
+    const CONTENT_CANDIDATES = [
+        '#chapter-content', '#chr-content', '#chapter_content', '#chapter-container',
+        '.chapter-content', '.chr-c', '.reading-content', '.text-left',
+        '.entry-content', '.post-content', '.chapter-inner', '.chapter-body',
+        '.novel-content', '.fr-view', 'article .content', 'article'
+    ];
+
+    const CHAPTER_TITLE_CANDIDATES = [
+        '.chr-title', '.chapter-title', '#chapter-heading', '.entry-title',
+        'h1.title', 'h2.chapter-title', 'article h1', 'article h2', 'h1'
+    ];
+
+    const NEXT_BTN_CANDIDATES = [
+        '#next_chap', '#next-chap', '#next_chapter', '#next-chapter',
+        'a.next_page', 'a.btn-next', 'a.next-chap', 'a.next-chapter',
+        'a[rel="next"]', '.nav-next a', '.next_page a', '.chap-next a'
+    ];
+
+    const NEXT_TEXT_REGEX = /^(next|next\s*chapter|siguiente|siguiente\s*cap[ií]tulo|pr[oó]ximo|pr[oó]ximo\s*cap[ií]tulo|cap[ií]tulo\s*siguiente|seguinte|>>|→|›)$/i;
+
+    /**
+     * Checks if an HTML id looks dynamically generated / per-chapter (e.g. post-12345, chap-99).
+     */
+    function isDynamicId(id) {
+        if (!id) return true;
+        if (/\d{2,}/.test(id)) return true; // contains 2+ consecutive digits
+        if (/^(ember|react|vue|ng|uid|el|node)[-_]/i.test(id)) return true;
+        return false;
+    }
+
+    /**
+     * Escape CSS identifier safely (works even if CSS.escape is unavailable in tests).
+     */
+    function escapeCssIdent(str) {
+        if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') {
+            return CSS.escape(str);
+        }
+        return str.replace(/([!"#$%&'()*+,./:;<=>?@[\\\]^`{|}~])/g, '\\$1');
+    }
+
+    /**
+     * Generates a resilient CSS selector that survives navigation across chapters.
+     * Avoids dynamic numeric IDs (e.g., #post-8492) and extension hover classes.
+     */
+    function generateSelector(el, rootDoc = (typeof document !== 'undefined' ? document : null)) {
+        if (!el || !el.tagName) return '';
+
+        // 1. Prefer semantic, non-dynamic ID
+        if (el.id && !isDynamicId(el.id)) {
+            return '#' + escapeCssIdent(el.id);
+        }
+
+        // 2. For links/buttons with rel="next"
+        if (el.tagName === 'A' && el.getAttribute && el.getAttribute('rel') === 'next') {
+            return 'a[rel="next"]';
+        }
+
+        const tag = el.tagName.toLowerCase();
+
+        // 3. Semantic classes (filter out only our own hover class and utility/random classes)
+        const getCleanClasses = (node) => {
+            if (!node.className || typeof node.className !== 'string') return [];
+            return node.className
+                .trim()
+                .split(/\s+/)
+                .filter(c =>
+                    c.length > 1 &&
+                    c !== 'novel-scraper-hover' &&
+                    !c.startsWith('scraper-') &&
+                    !/^(active|hover|focus|selected|current|show|open)$/i.test(c) &&
+                    !/\d{3,}/.test(c)
+                );
+        };
+
+        const classes = getCleanClasses(el);
+        if (classes.length > 0) {
+            const candidate = tag + '.' + classes.slice(0, 3).map(escapeCssIdent).join('.');
+            if (!rootDoc || rootDoc.querySelectorAll(candidate).length === 1) {
+                return candidate;
+            }
+            // Anchor with parent if ambiguous
+            if (el.parentElement) {
+                const pId = el.parentElement.id;
+                if (pId && !isDynamicId(pId)) {
+                    return `#${escapeCssIdent(pId)} > ${candidate}`;
+                }
+                const pClasses = getCleanClasses(el.parentElement);
+                if (pClasses.length > 0) {
+                    return `${el.parentElement.tagName.toLowerCase()}.${escapeCssIdent(pClasses[0])} ${candidate}`;
+                }
+            }
+            return candidate;
+        }
+
+        // 4. Fallback: parent anchor + tag
+        if (el.parentElement) {
+            const pId = el.parentElement.id;
+            if (pId && !isDynamicId(pId)) {
+                return `#${escapeCssIdent(pId)} ${tag}`;
+            }
+            const pClasses = getCleanClasses(el.parentElement);
+            if (pClasses.length > 0) {
+                return `${el.parentElement.tagName.toLowerCase()}.${escapeCssIdent(pClasses[0])} ${tag}`;
+            }
+        }
+
+        return tag;
+    }
+
+    /**
+     * Cleans an extracted DOM element and returns structured paragraphs + clean plain text.
+     */
+    function extractCleanText(element) {
+        if (!element) return { text: '', paragraphs: [], wordCount: 0 };
+
+        const clone = element.cloneNode(true);
+
+        // Remove known noise elements
+        try {
+            clone.querySelectorAll(NOISE_SELECTORS.join(',')).forEach(node => node.remove());
+        } catch (e) {
+            // Fallback if any selector isn't supported
+            NOISE_SELECTORS.forEach(sel => {
+                try { clone.querySelectorAll(sel).forEach(n => n.remove()); } catch (_) {}
+            });
+        }
+
+        // Extract paragraphs cleanly: preserve <p>, <br>, <div> block breaks
+        const rawParagraphs = [];
+        const blockNodes = clone.querySelectorAll('p, h1, h2, h3, h4, blockquote, li');
+
+        if (blockNodes.length >= 2) {
+            blockNodes.forEach(node => {
+                // Skip nested blocks to avoid duplication
+                if (node.closest('blockquote') && node.tagName !== 'BLOCKQUOTE') return;
+                const txt = normalizeWhitespace(node.textContent || '');
+                if (txt) rawParagraphs.push(txt);
+            });
+        } else {
+            // Convert <br> to newlines and split
+            clone.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+            const raw = (clone.innerText !== undefined ? clone.innerText : clone.textContent) || '';
+            raw.split(/\n+/).forEach(line => {
+                const txt = normalizeWhitespace(line);
+                if (txt) rawParagraphs.push(txt);
+            });
+        }
+
+        // Filter out promo / watermark lines
+        const paragraphs = rawParagraphs.filter(p => !isNoiseLine(p));
+        const text = paragraphs.join('\n\n');
+        const wordCount = countWords(text);
+
+        return { text, paragraphs, wordCount };
+    }
+
+    function normalizeWhitespace(str) {
+        return String(str || '')
+            .replace(/\u00A0/g, ' ')           // non-breaking space
+            .replace(/[\u200B-\u200D\uFEFF]/g, '') // zero-width chars
+            .replace(/[ \t]+/g, ' ')
+            .trim();
+    }
+
+    function isNoiseLine(line) {
+        if (!line || line.length < 2) return true;
+        return NOISE_LINE_PATTERNS.some(rx => rx.test(line));
+    }
+
+    function countWords(text) {
+        if (!text) return 0;
+        const matches = text.trim().match(/\S+/g);
+        return matches ? matches.length : 0;
+    }
+
+    /**
+     * Sanitizes text for jsPDF standard WinAnsi fonts (Helvetica / Times)
+     * so curly quotes, em-dashes, and ellipses render cleanly instead of garbled glyphs.
+     */
+    function sanitizeForPdf(text) {
+        return String(text || '')
+            .replace(/[\u2018\u2019\u201A\u201B]/g, "'")
+            .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
+            .replace(/[\u2013\u2014\u2015]/g, '-')
+            .replace(/\u2026/g, '...')
+            .replace(/\u00A0/g, ' ')
+            .replace(/[\u200B-\u200D\uFEFF]/g, '')
+            .replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF]/g, ''); // Keep Latin-1 (Spanish/Portuguese/French accents)
+    }
+
+    /**
+     * Sanitizes a string for safe cross-platform filenames.
+     */
+    function sanitizeFilename(name, fallback = 'novel') {
+        const clean = String(name || '')
+            .replace(/[<>:"/\\|?*\x00-\x1F]/g, '')
+            .replace(/\s+/g, '_')
+            .trim()
+            .slice(0, 60);
+        return clean || fallback;
+    }
+
+    /**
+     * Resolves a potentially relative URL against a base URL.
+     */
+    function resolveUrl(href, baseUrl) {
+        if (!href) return null;
+        const trimmed = href.trim();
+        if (!trimmed || trimmed.startsWith('#') || /^javascript:/i.test(trimmed)) return null;
+        try {
+            return new URL(trimmed, baseUrl).href;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    /**
+     * Finds the Next Chapter anchor/button in a document using saved selector + smart fallbacks.
+     */
+    function findNextButton(doc, savedSelector) {
+        if (savedSelector) {
+            try {
+                const el = doc.querySelector(savedSelector);
+                if (el && !el.disabled && !el.classList.contains('disabled')) {
+                    return el;
+                }
+            } catch (_) {}
+        }
+
+        for (const sel of NEXT_BTN_CANDIDATES) {
+            try {
+                const el = doc.querySelector(sel);
+                if (el && !el.classList.contains('disabled')) return el;
+            } catch (_) {}
+        }
+
+        // Heuristic text scan on links/buttons
+        const links = Array.from(doc.querySelectorAll('a, button'));
+        for (const el of links) {
+            const txt = normalizeWhitespace(el.textContent || '');
+            if (NEXT_TEXT_REGEX.test(txt)) {
+                return el;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Smart Auto-Detector: analyzes the current DOM and detects selectors + metadata automatically.
+     */
+    function autoDetectPage(doc) {
+        const result = {
+            selectors: {},
+            novelTitle: '',
+            novelAuthor: '',
+            novelSynopsis: '',
+            coverUrl: '',
+            confidence: 0
+        };
+
+        // 1. Detect chapter content container
+        let bestContent = null;
+        for (const sel of CONTENT_CANDIDATES) {
+            try {
+                const el = doc.querySelector(sel);
+                if (el) {
+                    const { wordCount } = extractCleanText(el);
+                    if (wordCount >= 80) {
+                        bestContent = { el, sel, wordCount };
+                        break;
+                    }
+                }
+            } catch (_) {}
+        }
+
+        // Fallback heuristic: find div/section/article with highest paragraph text density
+        if (!bestContent) {
+            let topScore = 0;
+            doc.querySelectorAll('div, section, article, main').forEach(el => {
+                if (el.id && el.id.startsWith('scraper-')) return;
+                const pCount = el.querySelectorAll(':scope > p').length;
+                if (pCount < 3) return;
+                const { wordCount } = extractCleanText(el);
+                const score = wordCount + (pCount * 15);
+                if (wordCount >= 100 && score > topScore) {
+                    topScore = score;
+                    bestContent = { el, sel: generateSelector(el, doc), wordCount };
+                }
+            });
+        }
+
+        if (bestContent) {
+            result.selectors.content = bestContent.sel;
+            result.confidence += 45;
+        }
+
+        // 2. Detect Next button
+        const nextEl = findNextButton(doc, null);
+        if (nextEl) {
+            result.selectors.nextBtn = generateSelector(nextEl, doc);
+            result.confidence += 35;
+        }
+
+        // 3. Detect Chapter Title
+        for (const sel of CHAPTER_TITLE_CANDIDATES) {
+            try {
+                const el = doc.querySelector(sel);
+                const txt = normalizeWhitespace(el?.textContent || '');
+                if (txt && txt.length >= 2 && txt.length <= 160) {
+                    result.selectors.chapterTitle = sel;
+                    result.confidence += 10;
+                    break;
+                }
+            } catch (_) {}
+        }
+
+        // 4. Detect Novel Title & Author & Cover from meta tags or page
+        const ogTitle = doc.querySelector('meta[property="og:title"]')?.getAttribute('content');
+        const pageTitle = doc.title || '';
+        const h1 = doc.querySelector('h1')?.textContent || '';
+        result.novelTitle = normalizeWhitespace(
+            (ogTitle || h1 || pageTitle).split(/\s*[-|–—]\s*/)[0]
+        );
+
+        const authorMeta = doc.querySelector('meta[name="author"]')?.getAttribute('content');
+        if (authorMeta) result.novelAuthor = normalizeWhitespace(authorMeta);
+
+        const ogDesc = doc.querySelector('meta[property="og:description"], meta[name="description"]')?.getAttribute('content');
+        if (ogDesc) result.novelSynopsis = normalizeWhitespace(ogDesc);
+
+        const ogImg = doc.querySelector('meta[property="og:image"]')?.getAttribute('content');
+        if (ogImg) {
+            result.coverUrl = ogImg;
+            result.confidence += 10;
+        }
+
+        return result;
+    }
+
+    /**
+     * Computes a lightweight content fingerprint for duplicate detection.
+     */
+    function contentHash(text) {
+        const sample = normalizeWhitespace(text).slice(0, 400);
+        let hash = 5381;
+        for (let i = 0; i < sample.length; i++) {
+            hash = ((hash << 5) + hash) ^ sample.charCodeAt(i);
+        }
+        return (hash >>> 0).toString(16);
+    }
+
+    return {
+        isDynamicId,
+        escapeCssIdent,
+        generateSelector,
+        extractCleanText,
+        normalizeWhitespace,
+        isNoiseLine,
+        countWords,
+        sanitizeForPdf,
+        sanitizeFilename,
+        resolveUrl,
+        findNextButton,
+        autoDetectPage,
+        contentHash
+    };
+})();
+
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { NovelCleaner };
+}

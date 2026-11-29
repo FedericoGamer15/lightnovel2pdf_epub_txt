@@ -1,120 +1,430 @@
-document.addEventListener('DOMContentLoaded', () => {
-    // Referencias
-    const langSelect = document.getElementById('lang-select');
-    const btnWizard = document.getElementById('btn-wizard');
-    const btnStart = document.getElementById('btn-start');
-    const btnStop = document.getElementById('btn-stop');
-    const btnPdfLight = document.getElementById('btn-pdf-light'); // Nuevo
-    const btnPdfDark = document.getElementById('btn-pdf-dark');   // Nuevo
-    const pdfContainer = document.getElementById('pdf-buttons-container');
-    const btnClear = document.getElementById('btn-clear');
-    const inputTotal = document.getElementById('total-chapters-input');
-    const inputContainer = document.getElementById('input-total-container');
-    const statusText = document.getElementById('status-text');
-    const chaptersDisplay = document.getElementById('chapters-count');
-    
-    let currentLang = 'es';
+/**
+ * Novel Scraper Pro v6.0 — Popup Controller
+ * Handles UI state, Auto-Detect, Wizard launch, Dual-Engine controls,
+ * Metadata editing, Chapter Manager, and direct PDF/EPUB/TXT export.
+ */
 
-    // Traducciones
+document.addEventListener('DOMContentLoaded', () => {
+    const langSelect = document.getElementById('lang-select');
+    const profilePill = document.getElementById('profile-pill');
+    const btnAutoDetect = document.getElementById('btn-autodetect');
+    const btnWizard = document.getElementById('btn-wizard');
+    const panelAction = document.getElementById('panel-action');
+    const panelExport = document.getElementById('panel-export');
+    const scraperOptions = document.getElementById('scraper-options');
+    const chaptersCountEl = document.getElementById('chapters-count');
+    const wordsCountEl = document.getElementById('words-count');
+    const engineSelect = document.getElementById('engine-select');
+    const delayInput = document.getElementById('delay-input');
+    const inputTotal = document.getElementById('total-chapters-input');
+    const btnStart = document.getElementById('btn-start');
+    const btnPause = document.getElementById('btn-pause');
+    const btnStop = document.getElementById('btn-stop');
+    const formatTabs = document.querySelectorAll('.format-tab');
+    const pdfOptions = document.getElementById('pdf-options');
+    const pdfTheme = document.getElementById('pdf-theme');
+    const pdfSize = document.getElementById('pdf-size');
+    const pdfFont = document.getElementById('pdf-font');
+    const pdfFontSize = document.getElementById('pdf-fontsize');
+    const fontSizeVal = document.getElementById('fontsize-val');
+    const btnExport = document.getElementById('btn-export');
+    const exportProgressWrap = document.getElementById('export-progress-wrap');
+    const exportProgressFill = document.getElementById('export-progress-fill');
+    const metaTitle = document.getElementById('meta-title');
+    const metaAuthor = document.getElementById('meta-author');
+    const metaSynopsis = document.getElementById('meta-synopsis');
+    const detailsChapters = document.getElementById('details-chapters');
+    const chapterListEl = document.getElementById('chapter-list');
+    const btnClear = document.getElementById('btn-clear');
+    const statusText = document.getElementById('status-text');
+
+    let currentLang = 'es';
+    let selectedFormat = 'pdf';
+    let metaSaveTimer = null;
+
+    function t(key) {
+        return (TRANSLATIONS[currentLang] && TRANSLATIONS[currentLang][key]) || key;
+    }
+
+    function setStatus(msg, type = '') {
+        statusText.textContent = msg;
+        statusText.className = type;
+    }
+
     function applyTranslations(lang) {
-        currentLang = lang;
-        langSelect.value = lang;
+        currentLang = TRANSLATIONS[lang] ? lang : 'es';
+        langSelect.value = currentLang;
+
         document.querySelectorAll('[data-i18n]').forEach(el => {
             const key = el.getAttribute('data-i18n');
-            if (TRANSLATIONS[lang][key]) {
-                el.innerText = TRANSLATIONS[lang][key];
-                if(el.tagName === 'INPUT') el.placeholder = TRANSLATIONS[lang].placeholder_caps;
+            if (TRANSLATIONS[currentLang][key]) {
+                el.textContent = TRANSLATIONS[currentLang][key];
             }
         });
-        inputTotal.placeholder = TRANSLATIONS[lang].placeholder_caps;
+
+        inputTotal.placeholder = t('placeholder_caps');
+        metaTitle.placeholder = t('placeholder_title');
+        metaAuthor.placeholder = t('placeholder_author');
+        metaSynopsis.placeholder = t('placeholder_synopsis');
+        updateExportButtonLabel();
         updateUI();
     }
 
-    // Inicialización
-    chrome.storage.local.get(['language'], (res) => applyTranslations(res.language || 'es'));
-    langSelect.onchange = () => {
-        chrome.storage.local.set({ language: langSelect.value });
-        applyTranslations(langSelect.value);
-    };
+    function updateExportButtonLabel() {
+        const key = selectedFormat === 'epub'
+            ? 'btn_export_epub'
+            : (selectedFormat === 'txt' ? 'btn_export_txt' : 'btn_export_pdf');
+        btnExport.textContent = t(key);
+    }
 
-    function sendMessage(action, data = {}) {
-        chrome.tabs.query({active: true, currentWindow: true}, (tabs) => {
-            if (tabs[0]?.id) chrome.tabs.sendMessage(tabs[0].id, { action, ...data });
+    /**
+     * Safely sends a message to the active tab without uncaught runtime errors.
+     */
+    function sendToActiveTab(payload) {
+        return new Promise((resolve) => {
+            chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+                const tabId = tabs[0]?.id;
+                if (!tabId) {
+                    resolve({ error: 'no_tab' });
+                    return;
+                }
+                chrome.tabs.sendMessage(tabId, payload, (response) => {
+                    if (chrome.runtime.lastError) {
+                        resolve({ error: chrome.runtime.lastError.message });
+                    } else {
+                        resolve(response || { ok: true });
+                    }
+                });
+            });
+        });
+    }
+
+    /**
+     * Checks if the active tab's hostname already has a saved site profile and loads it.
+     */
+    async function tryLoadDomainProfile() {
+        const ping = await sendToActiveTab({ action: 'ping' });
+        if (!ping || ping.error || !ping.hostname) return;
+
+        chrome.storage.local.get(['selectors', 'siteProfiles'], (res) => {
+            const hasConfig = res.selectors && res.selectors.content && res.selectors.nextBtn;
+            const profile = res.siteProfiles?.[ping.hostname];
+            if (!hasConfig && profile?.selectors?.content && profile?.selectors?.nextBtn) {
+                chrome.storage.local.set({ selectors: profile.selectors }, () => {
+                    profilePill.classList.remove('hidden');
+                    updateUI();
+                });
+            } else if (profile?.selectors) {
+                profilePill.classList.remove('hidden');
+            }
+        });
+    }
+
+    function formatWordCount(n) {
+        if (n >= 1000) return (n / 1000).toFixed(1) + 'k';
+        return String(n);
+    }
+
+    function renderChapterList(chapters) {
+        chapterListEl.innerHTML = '';
+        if (!chapters.length) {
+            detailsChapters.classList.add('hidden');
+            return;
+        }
+        detailsChapters.classList.remove('hidden');
+
+        chapters.forEach((ch, idx) => {
+            const row = document.createElement('div');
+            row.className = 'chapter-item';
+
+            const titleSpan = document.createElement('span');
+            titleSpan.className = 'chapter-item-title';
+            titleSpan.textContent = `${idx + 1}. ${ch.title || (t('chapter_default') + ' ' + (idx + 1))}`;
+
+            const wordsSpan = document.createElement('span');
+            wordsSpan.className = 'chapter-item-words';
+            const wc = ch.wordCount || NovelCleaner.countWords(ch.text || '');
+            wordsSpan.textContent = `${wc}w`;
+
+            const delBtn = document.createElement('button');
+            delBtn.className = 'chapter-del-btn';
+            delBtn.textContent = '✕';
+            delBtn.onclick = () => removeChapterAt(idx);
+
+            row.append(titleSpan, wordsSpan, delBtn);
+            chapterListEl.appendChild(row);
+        });
+    }
+
+    function removeChapterAt(index) {
+        chrome.storage.local.get(['chapters'], (res) => {
+            const chapters = Array.isArray(res.chapters) ? res.chapters : [];
+            chapters.splice(index, 1);
+            chrome.storage.local.set({ chapters }, updateUI);
         });
     }
 
     function updateUI() {
-        chrome.storage.local.get(['isScraping', 'chapters', 'selectors', 'totalChaptersTarget'], (data) => {
-            const count = data.chapters ? data.chapters.length : 0;
-            const hasConfig = data.selectors && data.selectors.content && data.selectors.nextBtn;
-            const t = TRANSLATIONS[currentLang];
+        chrome.storage.local.get([
+            'isScraping', 'isPaused', 'chapters', 'selectors', 'totalChaptersTarget',
+            'engine', 'delayMs', 'novelTitle', 'novelAuthor', 'novelSynopsis',
+            'exportPrefs'
+        ], (data) => {
+            const chapters = Array.isArray(data.chapters) ? data.chapters : [];
+            const count = chapters.length;
+            const totalWords = chapters.reduce((acc, c) => acc + (c.wordCount || NovelCleaner.countWords(c.text || '')), 0);
+            const hasConfig = Boolean(data.selectors && data.selectors.content && data.selectors.nextBtn);
 
-            chaptersDisplay.textContent = count;
-            if (data.totalChaptersTarget) inputTotal.value = data.totalChaptersTarget;
+            chaptersCountEl.textContent = count;
+            wordsCountEl.textContent = formatWordCount(totalWords);
+
+            if (data.totalChaptersTarget !== undefined) inputTotal.value = data.totalChaptersTarget || '';
+            if (data.engine) engineSelect.value = data.engine;
+            if (data.delayMs) delayInput.value = data.delayMs;
+
+            if (document.activeElement !== metaTitle) metaTitle.value = data.novelTitle || '';
+            if (document.activeElement !== metaAuthor) metaAuthor.value = data.novelAuthor || '';
+            if (document.activeElement !== metaSynopsis) metaSynopsis.value = data.novelSynopsis || '';
+
+            if (data.exportPrefs) {
+                if (data.exportPrefs.theme) pdfTheme.value = data.exportPrefs.theme;
+                if (data.exportPrefs.pageSize) pdfSize.value = data.exportPrefs.pageSize;
+                if (data.exportPrefs.fontFamily) pdfFont.value = data.exportPrefs.fontFamily;
+                if (data.exportPrefs.fontSize) {
+                    pdfFontSize.value = data.exportPrefs.fontSize;
+                    fontSizeVal.textContent = data.exportPrefs.fontSize;
+                }
+            }
+
+            renderChapterList(chapters);
 
             if (data.isScraping) {
-                // Grabando
-                document.getElementById('panel-setup').classList.add('hidden');
-                document.getElementById('panel-action').classList.remove('hidden');
-                inputContainer.classList.add('hidden');
+                panelAction.classList.remove('hidden');
+                scraperOptions.classList.add('hidden');
                 btnStart.classList.add('hidden');
+                btnPause.classList.remove('hidden');
                 btnStop.classList.remove('hidden');
-                pdfContainer.classList.add('hidden');
-                statusText.innerText = t.status_recording;
+                btnPause.textContent = data.isPaused ? t('btn_resume') : t('btn_pause');
+                panelExport.classList.add('hidden');
+                setStatus(data.isPaused ? t('status_paused') : t('status_recording'));
             } else {
-                // Standby
+                btnPause.classList.add('hidden');
                 btnStop.classList.add('hidden');
-                if (hasConfig) {
-                    document.getElementById('panel-setup').classList.add('hidden');
-                    document.getElementById('panel-action').classList.remove('hidden');
-                    inputContainer.classList.remove('hidden');
-                    btnStart.classList.remove('hidden');
-                    if (count > 0) {
-                        pdfContainer.classList.remove('hidden');
-                        pdfContainer.style.display = 'flex'; // Forzar flex
-                    } else {
-                        pdfContainer.classList.add('hidden');
-                    }
-                    statusText.innerText = "Ready.";
+                if (hasConfig || count > 0) {
+                    panelAction.classList.remove('hidden');
+                    scraperOptions.classList.remove('hidden');
+                    btnStart.classList.toggle('hidden', !hasConfig);
                 } else {
-                    document.getElementById('panel-setup').classList.remove('hidden');
-                    document.getElementById('panel-action').classList.add('hidden');
+                    panelAction.classList.add('hidden');
+                }
+
+                if (count > 0) {
+                    panelExport.classList.remove('hidden');
+                } else {
+                    panelExport.classList.add('hidden');
+                }
+
+                if (!statusText.textContent) {
+                    setStatus(hasConfig ? t('status_ready') : t('status_setup'));
                 }
             }
         });
     }
 
-    // Listeners
-    btnWizard.onclick = () => { window.close(); sendMessage('startWizard', { lang: currentLang }); };
-    
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    langSelect.onchange = () => {
+        chrome.storage.local.set({ language: langSelect.value });
+        applyTranslations(langSelect.value);
+    };
+
+    btnAutoDetect.onclick = async () => {
+        btnAutoDetect.disabled = true;
+        const res = await sendToActiveTab({ action: 'autoDetect', lang: currentLang });
+        btnAutoDetect.disabled = false;
+
+        if (res.error) {
+            setStatus(t('status_tab_error'), 'err');
+            return;
+        }
+        if (res.ok) {
+            setStatus(t('status_autodetect_ok'), 'ok');
+            profilePill.classList.remove('hidden');
+        } else if (res.partial) {
+            setStatus(t('status_autodetect_partial'), 'err');
+        } else {
+            setStatus(t('status_autodetect_fail'), 'err');
+        }
+        updateUI();
+    };
+
+    btnWizard.onclick = async () => {
+        const res = await sendToActiveTab({ action: 'startWizard', lang: currentLang });
+        if (res.error) {
+            setStatus(t('status_tab_error'), 'err');
+            return;
+        }
+        window.close();
+    };
+
     btnStart.onclick = () => {
-        const total = parseInt(inputTotal.value) || 0;
-        chrome.storage.local.set({ 
-            isScraping: true, 
+        const total = Math.max(0, parseInt(inputTotal.value, 10) || 0);
+        const engine = engineSelect.value || 'turbo';
+        const delayMs = Math.max(100, parseInt(delayInput.value, 10) || 250);
+        const currentCount = parseInt(chaptersCountEl.textContent, 10) || 0;
+
+        chrome.storage.local.set({
+            isScraping: true,
+            isPaused: false,
+            engine,
+            delayMs,
             totalChaptersTarget: total,
             startTime: Date.now(),
-            startChapterCount: parseInt(chaptersDisplay.textContent) || 0
-        }, () => {
-            sendMessage('startScraping', { lang: currentLang });
+            startChapterCount: currentCount
+        }, async () => {
+            const res = await sendToActiveTab({ action: 'startScraping', lang: currentLang, engine });
+            if (res.error) {
+                chrome.storage.local.set({ isScraping: false });
+                setStatus(t('status_tab_error'), 'err');
+                return;
+            }
             window.close();
         });
     };
 
-    btnStop.onclick = () => chrome.storage.local.set({ isScraping: false }, updateUI);
-    
-    // Generar PDF Light
-    btnPdfLight.onclick = () => {
-        statusText.innerText = "Generando (Light)...";
-        sendMessage('generatePDF', { theme: 'light' });
+    btnPause.onclick = () => {
+        chrome.storage.local.get(['isPaused', 'engine'], (res) => {
+            const nextPaused = !res.isPaused;
+            chrome.storage.local.set({ isPaused: nextPaused }, () => {
+                if (!nextPaused && res.engine === 'nav') {
+                    sendToActiveTab({ action: 'startScraping', lang: currentLang, engine: 'nav' });
+                }
+                updateUI();
+            });
+        });
     };
 
-    // Generar PDF Dark
-    btnPdfDark.onclick = () => {
-        statusText.innerText = "Generando (Dark)...";
-        sendMessage('generatePDF', { theme: 'dark' });
+    btnStop.onclick = async () => {
+        await sendToActiveTab({ action: 'stopScraping' });
+        chrome.storage.local.set({ isScraping: false, isPaused: false }, () => {
+            setStatus(t('status_ready'));
+            updateUI();
+        });
+    };
+
+    // Format tab switching
+    formatTabs.forEach(tab => {
+        tab.onclick = () => {
+            formatTabs.forEach(tb => tb.classList.remove('active'));
+            tab.classList.add('active');
+            selectedFormat = tab.getAttribute('data-format');
+            pdfOptions.classList.toggle('hidden', selectedFormat !== 'pdf');
+            updateExportButtonLabel();
+        };
+    });
+
+    function saveExportPrefs() {
+        chrome.storage.local.set({
+            exportPrefs: {
+                theme: pdfTheme.value,
+                pageSize: pdfSize.value,
+                fontFamily: pdfFont.value,
+                fontSize: parseInt(pdfFontSize.value, 10)
+            }
+        });
+    }
+
+    pdfTheme.onchange = saveExportPrefs;
+    pdfSize.onchange = saveExportPrefs;
+    pdfFont.onchange = saveExportPrefs;
+    pdfFontSize.oninput = () => {
+        fontSizeVal.textContent = pdfFontSize.value;
+        saveExportPrefs();
+    };
+
+    // Auto-save metadata edits
+    function scheduleMetaSave() {
+        clearTimeout(metaSaveTimer);
+        metaSaveTimer = setTimeout(() => {
+            chrome.storage.local.set({
+                novelTitle: metaTitle.value.trim(),
+                novelAuthor: metaAuthor.value.trim(),
+                novelSynopsis: metaSynopsis.value.trim()
+            });
+        }, 250);
+    }
+    metaTitle.oninput = scheduleMetaSave;
+    metaAuthor.oninput = scheduleMetaSave;
+    metaSynopsis.oninput = scheduleMetaSave;
+
+    // Export Handler (runs directly in popup — works on any tab, zero content-script bloat!)
+    btnExport.onclick = () => {
+        btnExport.disabled = true;
+        setStatus(t('status_generating'));
+        exportProgressWrap.classList.remove('hidden');
+        exportProgressFill.style.width = '10%';
+
+        chrome.storage.local.get(['chapters', 'novelTitle', 'novelAuthor', 'novelCover', 'novelSynopsis'], async (data) => {
+            try {
+                const safeName = NovelCleaner.sanitizeFilename(data.novelTitle || 'novel');
+                if (selectedFormat === 'epub') {
+                    const bytes = NovelExporter.buildEpubBytes(data, { lang: currentLang });
+                    exportProgressFill.style.width = '100%';
+                    NovelExporter.downloadBlob(
+                        new Blob([bytes], { type: 'application/epub+zip' }),
+                        `${safeName}.epub`
+                    );
+                } else if (selectedFormat === 'txt') {
+                    const txt = NovelExporter.buildTxtContent(data, { lang: currentLang });
+                    exportProgressFill.style.width = '100%';
+                    NovelExporter.downloadBlob(
+                        new Blob([txt], { type: 'text/plain;charset=utf-8' }),
+                        `${safeName}.txt`
+                    );
+                } else {
+                    const doc = await NovelExporter.generatePDF(
+                        data,
+                        {
+                            lang: currentLang,
+                            theme: pdfTheme.value,
+                            pageSize: pdfSize.value,
+                            fontFamily: pdfFont.value,
+                            fontSize: parseInt(pdfFontSize.value, 10)
+                        },
+                        (pct) => { exportProgressFill.style.width = `${pct}%`; }
+                    );
+                    doc.save(`${safeName}_${pdfTheme.value}_${pdfSize.value}.pdf`);
+                }
+                setStatus(t('status_exported'), 'ok');
+            } catch (err) {
+                console.error('Export failed:', err);
+                setStatus(t('status_export_error'), 'err');
+            } finally {
+                btnExport.disabled = false;
+                setTimeout(() => exportProgressWrap.classList.add('hidden'), 1200);
+            }
+        });
     };
 
     btnClear.onclick = () => {
-        if(confirm("Reset?")) chrome.storage.local.clear(() => chrome.storage.local.set({language: currentLang}, updateUI));
+        if (!confirm(t('confirm_clear'))) return;
+        chrome.storage.local.get(['language', 'siteProfiles'], (res) => {
+            chrome.storage.local.clear(() => {
+                chrome.storage.local.set({
+                    language: res.language || currentLang,
+                    siteProfiles: res.siteProfiles || {}
+                }, () => {
+                    setStatus(t('status_setup'));
+                    updateUI();
+                });
+            });
+        });
     };
+
+    // Init
+    chrome.storage.local.get(['language'], (res) => {
+        applyTranslations(res.language || 'es');
+        tryLoadDomainProfile();
+    });
 });

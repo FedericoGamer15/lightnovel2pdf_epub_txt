@@ -1,92 +1,212 @@
-/* --- Barra Asistente (Invencible) --- */
+/* ============================================================
+   Novel Scraper Pro v6.0 — In-Page Wizard & Floating HUD Styles
+   ============================================================ */
+
 #scraper-wizard-bar {
     position: fixed !important;
     top: 0 !important;
     left: 0 !important;
     width: 100% !important;
-    height: 70px !important;
-    background-color: #1a1a1a !important; /* Fondo casi negro para contraste */
-    color: #fff !important;
+    min-height: 62px !important;
+    padding: 8px 16px !important;
+    box-sizing: border-box !important;
+    background: linear-gradient(90deg, #111827 0%, #1e293b 100%) !important;
+    color: #f8fafc !important;
     z-index: 2147483647 !important;
     display: flex !important;
     align-items: center !important;
-    justify-content: center !important;
-    font-family: 'Segoe UI', sans-serif !important;
-    font-size: 18px !important;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.8) !important;
-    border-bottom: 3px solid #00d4ff !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif !important;
+    font-size: 14px !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.55) !important;
+    border-bottom: 3px solid #38bdf8 !important;
+}
+
+#scraper-wizard-bar * {
+    box-sizing: border-box !important;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif !important;
+}
+
+.scraper-wiz-left {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    flex-wrap: wrap !important;
+    flex: 1 !important;
 }
 
 #scraper-wizard-text {
     font-weight: 700 !important;
-    margin-right: 20px !important;
-    color: #fff !important;
-    text-shadow: 0 1px 2px rgba(0,0,0,0.8) !important;
+    font-size: 15px !important;
+    color: #ffffff !important;
 }
 
-/* Botón de Cancelar (Rojo) */
-.wizard-btn-cancel {
-    background: #e63946 !important;
-    color: white !important;
-    border: 2px solid #fff !important;
-    padding: 6px 14px !important;
+#scraper-wizard-preview {
+    font-size: 12px !important;
+    color: #94a3b8 !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    padding: 3px 8px !important;
+    border-radius: 4px !important;
+    max-width: 260px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+}
+
+.scraper-wiz-actions {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+}
+
+.wizard-btn-action {
+    background: #2563eb !important;
+    color: #ffffff !important;
+    border: none !important;
+    padding: 7px 14px !important;
     border-radius: 6px !important;
     cursor: pointer !important;
-    font-weight: bold !important;
-    margin-left: 10px !important;
-}
-
-/* Botón de Acción (Navegar/Seleccionar) */
-.wizard-btn-action {
-    background: #3a86ff !important; /* Azul eléctrico */
-    color: #ffffff !important; /* Texto BLANCO puro */
-    border: 2px solid rgba(255,255,255,0.2) !important;
-    padding: 8px 24px !important;
-    border-radius: 30px !important;
-    cursor: pointer !important;
-    font-size: 16px !important;
-    font-weight: 800 !important; /* Letra gruesa */
-    margin-left: 15px !important;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.3) !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.5px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    transition: background 0.15s ease !important;
 }
 .wizard-btn-action:hover {
-    background: #0066cc !important;
-    transform: translateY(-2px) !important;
+    background: #1d4ed8 !important;
 }
 
-/* Botón de Subir Archivo (Naranja) */
 .wizard-btn-upload {
-    background: #ff9f1c !important;
-    color: #222 !important;
+    background: #f59e0b !important;
+    color: #111827 !important;
     border: none !important;
-    padding: 8px 15px !important;
+    padding: 7px 12px !important;
     border-radius: 6px !important;
     cursor: pointer !important;
-    font-weight: bold !important;
-    margin-left: 10px !important;
-    font-size: 14px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
 }
 
-/* Hover Select */
+.wizard-btn-skip {
+    background: #475569 !important;
+    color: #f8fafc !important;
+    border: none !important;
+    padding: 7px 12px !important;
+    border-radius: 6px !important;
+    cursor: pointer !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+}
+.wizard-btn-skip:hover {
+    background: #64748b !important;
+}
+
+.wizard-btn-cancel {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+    border: none !important;
+    padding: 7px 12px !important;
+    border-radius: 6px !important;
+    cursor: pointer !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+}
+.wizard-btn-cancel:hover {
+    background: #b91c1c !important;
+}
+
+/* Hover highlight during element selection */
 .novel-scraper-hover {
-    outline: 4px solid #00d4ff !important;
-    background-color: rgba(0, 212, 255, 0.2) !important;
+    outline: 3px solid #38bdf8 !important;
+    outline-offset: 2px !important;
+    background-color: rgba(56, 189, 248, 0.18) !important;
     cursor: crosshair !important;
 }
 
-/* Panel Status */
+/* Floating Scraper HUD */
 #scraper-status-panel {
     position: fixed !important;
     bottom: 20px !important;
     right: 20px !important;
-    background: #111 !important;
-    color: #00d4ff !important;
-    border: 1px solid #333 !important;
-    padding: 15px !important;
-    border-radius: 8px !important;
+    width: 245px !important;
+    background: rgba(15, 23, 42, 0.96) !important;
+    color: #f8fafc !important;
+    border: 1px solid #334155 !important;
+    border-left: 4px solid #38bdf8 !important;
+    padding: 12px 14px !important;
+    border-radius: 10px !important;
     z-index: 2147483647 !important;
-    font-family: monospace !important;
-    box-shadow: 0 5px 20px rgba(0,0,0,0.6) !important;
+    font-family: 'Segoe UI', system-ui, sans-serif !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5) !important;
+    backdrop-filter: blur(8px) !important;
+}
+
+.nsp-hud-header {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: baseline !important;
+    margin-bottom: 6px !important;
+}
+
+.nsp-hud-count {
+    font-weight: 800 !important;
+    font-size: 16px !important;
+    color: #38bdf8 !important;
+}
+
+.nsp-hud-mode {
+    font-size: 10px !important;
+    text-transform: uppercase !important;
+    background: rgba(56, 189, 248, 0.15) !important;
+    color: #7dd3fc !important;
+    padding: 2px 6px !important;
+    border-radius: 4px !important;
+    font-weight: 700 !important;
+}
+
+.nsp-hud-sub {
+    font-size: 11px !important;
+    color: #cbd5e1 !important;
+    margin-bottom: 8px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+
+.nsp-hud-progress-track {
+    width: 100% !important;
+    height: 5px !important;
+    background: #334155 !important;
+    border-radius: 99px !important;
+    overflow: hidden !important;
+    margin-bottom: 9px !important;
+}
+
+.nsp-hud-progress-bar {
+    height: 100% !important;
+    background: linear-gradient(90deg, #38bdf8, #818cf8) !important;
+    width: 0% !important;
+    transition: width 0.25s ease !important;
+}
+
+.nsp-hud-controls {
+    display: flex !important;
+    gap: 6px !important;
+}
+
+.nsp-hud-btn {
+    flex: 1 !important;
+    padding: 5px 8px !important;
+    border: none !important;
+    border-radius: 5px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+    color: #ffffff !important;
+}
+
+.nsp-hud-btn-pause {
+    background: #d97706 !important;
+}
+.nsp-hud-btn-stop {
+    background: #dc2626 !important;
 }

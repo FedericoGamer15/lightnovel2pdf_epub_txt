@@ -1,75 +1,405 @@
 <!DOCTYPE html>
-<html>
+<html lang="es">
 <head>
     <meta charset="UTF-8">
+    <title>Novel Scraper Pro</title>
     <style>
-        body { width: 320px; font-family: 'Segoe UI', sans-serif; padding: 0; margin: 0; background: #f0f2f5; }
-        .header { background: #2b2d42; color: white; padding: 12px; display: flex; justify-content: space-between; align-items: center; }
-        .header h2 { margin: 0; font-size: 15px; }
-        select#lang-select { background: rgba(255,255,255,0.2); color: white; border: none; padding: 3px; border-radius: 4px; font-size: 11px; }
-        
-        .content { padding: 15px; }
-        .card { background: white; border-radius: 8px; padding: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 12px; text-align: center; }
-        
-        /* Input bonito */
-        .input-group { margin-top: 10px; text-align: left; }
-        .input-group label { font-size: 11px; color: #666; font-weight: bold; display: block; margin-bottom: 4px; }
-        .input-group input { width: 90%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --card-border: #334155;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --accent-hover: #0ea5e9;
+            --success: #22c55e;
+            --warn: #f59e0b;
+            --danger: #ef4444;
+            --input-bg: #0f172a;
+        }
 
-        button { width: 100%; padding: 10px; margin-top: 10px; cursor: pointer; border: none; border-radius: 5px; font-weight: bold; transition: 0.2s; font-size: 13px; }
-        .btn-config { background: #ffca3a; color: #333; }
-        .btn-start { background: #8ac926; color: white; }
-        .btn-stop { background: #ff595e; color: white; }
-        .btn-pdf { background: #1982c4; color: white; }
-        .btn-clear { background: white; border: 1px solid #ccc; color: #666; font-size: 11px; padding: 6px; margin-top: 5px;}
-        
-        .hidden { display: none; }
-        #status-text { margin-top: 8px; font-size: 12px; color: #555; font-weight: 500;}
-        .big-number { font-size: 28px; font-weight: 800; color: #2b2d42; display: block; line-height: 1; }
+        * { box-sizing: border-box; }
+        body {
+            width: 360px;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 13px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border-bottom: 1px solid var(--card-border);
+            padding: 12px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-left { display: flex; align-items: center; gap: 7px; }
+        .header h2 { margin: 0; font-size: 15px; font-weight: 700; color: #fff; }
+        .badge {
+            font-size: 10px;
+            font-weight: 700;
+            background: rgba(56, 189, 248, 0.18);
+            color: var(--accent);
+            padding: 2px 6px;
+            border-radius: 99px;
+        }
+
+        select#lang-select {
+            background: #334155;
+            color: #fff;
+            border: 1px solid #475569;
+            padding: 3px 6px;
+            border-radius: 5px;
+            font-size: 11px;
+            cursor: pointer;
+        }
+
+        .content { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 12px;
+        }
+
+        .profile-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            background: rgba(34, 197, 94, 0.15);
+            color: #86efac;
+            padding: 3px 8px;
+            border-radius: 99px;
+            margin-bottom: 8px;
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .stat-box {
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 8px;
+            text-align: center;
+        }
+        .stat-num { font-size: 22px; font-weight: 800; color: var(--accent); line-height: 1.1; }
+        .stat-lbl { font-size: 10px; color: var(--muted); letter-spacing: 0.8px; margin-top: 2px; }
+
+        .btn-row { display: flex; gap: 7px; }
+        button {
+            width: 100%;
+            padding: 9px 10px;
+            border: none;
+            border-radius: 7px;
+            font-weight: 700;
+            font-size: 12.5px;
+            cursor: pointer;
+            transition: opacity 0.15s, transform 0.1s;
+            color: #fff;
+        }
+        button:hover { opacity: 0.92; }
+        button:active { transform: scale(0.99); }
+        button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        .btn-primary { background: #0284c7; }
+        .btn-accent { background: linear-gradient(135deg, #2563eb, #0ea5e9); }
+        .btn-wizard { background: #f59e0b; color: #0f172a; }
+        .btn-start { background: #16a34a; }
+        .btn-pause { background: #d97706; }
+        .btn-stop { background: #dc2626; }
+        .btn-clear {
+            background: transparent;
+            border: 1px solid #475569;
+            color: var(--muted);
+            font-size: 11px;
+            padding: 6px;
+        }
+        .btn-clear:hover { border-color: var(--danger); color: #fca5a5; }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .field { margin-bottom: 8px; }
+        .field:last-child { margin-bottom: 0; }
+        .field label {
+            display: block;
+            font-size: 11px;
+            color: var(--muted);
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+        .field input, .field select, .field textarea {
+            width: 100%;
+            padding: 7px 8px;
+            background: var(--input-bg);
+            border: 1px solid #334155;
+            border-radius: 6px;
+            color: var(--text);
+            font-size: 12px;
+            font-family: inherit;
+        }
+        .field textarea { resize: vertical; min-height: 48px; }
+
+        /* Format segmented tabs */
+        .format-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+        .format-tab {
+            background: var(--input-bg);
+            border: 1px solid #334155;
+            color: var(--muted);
+            padding: 6px;
+            font-size: 12px;
+            border-radius: 6px;
+        }
+        .format-tab.active {
+            background: rgba(56, 189, 248, 0.16);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        /* Collapsible details */
+        details {
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 8px 12px;
+        }
+        summary {
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 12px;
+            color: #e2e8f0;
+            user-select: none;
+            list-style: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        summary::after { content: "▾"; color: var(--muted); }
+        details[open] summary { margin-bottom: 10px; }
+        details[open] summary::after { content: "▴"; }
+
+        /* Chapter manager list */
+        .chapter-list {
+            max-height: 145px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .chapter-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            background: rgba(15, 23, 42, 0.65);
+            padding: 5px 8px;
+            border-radius: 5px;
+            font-size: 11px;
+        }
+        .chapter-item-title {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .chapter-item-words { color: var(--muted); font-size: 10px; flex-shrink: 0; }
+        .chapter-del-btn {
+            width: auto;
+            padding: 2px 6px;
+            font-size: 10px;
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            border-radius: 4px;
+        }
+
+        /* Export progress */
+        .progress-track {
+            width: 100%;
+            height: 6px;
+            background: #0f172a;
+            border-radius: 99px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #38bdf8, #818cf8);
+            transition: width 0.2s ease;
+        }
+
+        #status-text {
+            font-size: 11.5px;
+            color: var(--muted);
+            text-align: center;
+            min-height: 16px;
+        }
+        #status-text.ok { color: #86efac; }
+        #status-text.err { color: #fca5a5; }
+
+        .hidden { display: none !important; }
     </style>
 </head>
 <body>
     <div class="header">
-        <h2 data-i18n="app_title">Novel Scraper</h2>
-        <select id="lang-select">
-            <option value="es">🇪🇸 ES</option>
-            <option value="en">🇺🇸 EN</option>
-            <option value="pt">🇧🇷 PT</option>
+        <div class="header-left">
+            <h2 data-i18n="app_title">Novel Scraper Pro</h2>
+            <span class="badge" data-i18n="version_badge">v6.0</span>
+        </div>
+        <select id="lang-select" aria-label="Language">
+            <option value="es">ES</option>
+            <option value="en">EN</option>
+            <option value="pt">PT</option>
         </select>
     </div>
 
     <div class="content">
-        <!-- Setup -->
-        <div id="panel-setup" class="card">
-            <p style="margin:0 0 5px 0; font-size:13px;" data-i18n="is_new_novel">¿Nueva?</p>
-            <button id="btn-wizard" class="btn-config" data-i18n="btn_wizard">⚡ Configuración</button>
+        <!-- Setup / Detection Card -->
+        <div class="card">
+            <div id="profile-pill" class="profile-pill hidden">
+                <span>✓</span><span data-i18n="profile_loaded">Perfil del sitio cargado</span>
+            </div>
+            <div class="btn-row">
+                <button id="btn-autodetect" class="btn-accent" data-i18n="btn_autodetect">Auto-Detectar Página</button>
+                <button id="btn-wizard" class="btn-wizard" data-i18n="btn_wizard">Asistente Visual</button>
+            </div>
         </div>
 
-        <!-- Action -->
+        <!-- Scraper Controls Card -->
         <div id="panel-action" class="card hidden">
-            <span id="chapters-count" class="big-number">0</span>
-            <span style="font-size:10px; color:#888; letter-spacing: 1px;" data-i18n="chapters_saved">CAPÍTULOS</span>
-            
-            <!-- Input Total Chapters -->
-            <div id="input-total-container" class="input-group">
-                <label data-i18n="lbl_total_caps">Total Caps:</label>
-                <input type="number" id="total-chapters-input" placeholder="150">
+            <div class="stats-row">
+                <div class="stat-box">
+                    <div id="chapters-count" class="stat-num">0</div>
+                    <div class="stat-lbl" data-i18n="chapters_saved">CAPÍTULOS</div>
+                </div>
+                <div class="stat-box">
+                    <div id="words-count" class="stat-num">0</div>
+                    <div class="stat-lbl" data-i18n="words_saved">PALABRAS</div>
+                </div>
             </div>
 
-            <button id="btn-start" class="btn-start" data-i18n="btn_start">▶ Iniciar</button>
-            <button id="btn-stop" class="btn-stop hidden" data-i18n="btn_stop">⏹ Detener</button>
-                        <!-- NUEVOS BOTONES PDF -->
-            <div id="pdf-buttons-container" class="hidden" style="display: flex; gap: 5px; margin-top: 10px;">
-                <button id="btn-pdf-light" class="btn-pdf" style="background:#f4f4f4; color:#333; border:1px solid #ccc;" data-i18n="btn_pdf_light">📄 Light</button>
-                <button id="btn-pdf-dark" class="btn-pdf" style="background:#232323; color:#fff;" data-i18n="btn_pdf_dark">🌑 Dark</button>
+            <div id="scraper-options">
+                <div class="grid-2 field">
+                    <div>
+                        <label for="engine-select" data-i18n="lbl_engine">Motor:</label>
+                        <select id="engine-select">
+                            <option value="turbo" data-i18n="engine_turbo">Turbo Fetch (Rápido)</option>
+                            <option value="nav" data-i18n="engine_nav">Navegador (Anti-bloqueo)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="delay-input" data-i18n="lbl_delay">Pausa (ms):</label>
+                        <input type="number" id="delay-input" min="100" max="5000" step="50" value="250">
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="total-chapters-input" data-i18n="lbl_total_caps">Límite de capítulos (0 = todos):</label>
+                    <input type="number" id="total-chapters-input" min="0" placeholder="Ej: 150">
+                </div>
+            </div>
+
+            <div class="btn-row">
+                <button id="btn-start" class="btn-start" data-i18n="btn_start">Iniciar Descarga</button>
+                <button id="btn-pause" class="btn-pause hidden" data-i18n="btn_pause">Pausar</button>
+                <button id="btn-stop" class="btn-stop hidden" data-i18n="btn_stop">Detener</button>
             </div>
         </div>
 
-        <button id="btn-clear" class="btn-clear" data-i18n="btn_clear">🗑 Reiniciar</button>
-        <div id="status-text">...</div>
+        <!-- Export Studio Card -->
+        <div id="panel-export" class="card hidden">
+            <div class="field" style="margin-bottom:6px;">
+                <label data-i18n="section_export">Exportar Libro</label>
+            </div>
+            <div class="format-tabs">
+                <button type="button" class="format-tab active" data-format="pdf">PDF</button>
+                <button type="button" class="format-tab" data-format="epub">EPUB</button>
+                <button type="button" class="format-tab" data-format="txt">TXT</button>
+            </div>
+
+            <div id="pdf-options">
+                <div class="grid-2 field">
+                    <div>
+                        <label for="pdf-theme" data-i18n="lbl_theme">Tema PDF:</label>
+                        <select id="pdf-theme">
+                            <option value="light" data-i18n="theme_light">Claro</option>
+                            <option value="dark" data-i18n="theme_dark">Oscuro</option>
+                            <option value="sepia" data-i18n="theme_sepia">Sepia</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="pdf-size" data-i18n="lbl_page_size">Tamaño:</label>
+                        <select id="pdf-size">
+                            <option value="a4" data-i18n="size_a4">A4</option>
+                            <option value="mobile" data-i18n="size_mobile">Móvil / 6"</option>
+                            <option value="letter" data-i18n="size_letter">Carta</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid-2 field">
+                    <div>
+                        <label for="pdf-font" data-i18n="lbl_font">Fuente:</label>
+                        <select id="pdf-font">
+                            <option value="serif" data-i18n="font_serif">Serif (Libro)</option>
+                            <option value="sans" data-i18n="font_sans">Sans (Moderna)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="pdf-fontsize"><span data-i18n="lbl_font_size">Tamaño letra:</span> <strong id="fontsize-val">11</strong>pt</label>
+                        <input type="range" id="pdf-fontsize" min="9" max="16" value="11" style="padding:2px 0;">
+                    </div>
+                </div>
+            </div>
+
+            <button id="btn-export" class="btn-primary" data-i18n="btn_export_pdf">Descargar PDF</button>
+            <div id="export-progress-wrap" class="progress-track hidden">
+                <div id="export-progress-fill" class="progress-fill"></div>
+            </div>
+        </div>
+
+        <!-- Metadata Editor -->
+        <details id="details-metadata">
+            <summary data-i18n="section_metadata">Metadatos del Libro</summary>
+            <div class="field">
+                <label for="meta-title" data-i18n="lbl_novel_title">Título:</label>
+                <input type="text" id="meta-title">
+            </div>
+            <div class="field">
+                <label for="meta-author" data-i18n="lbl_novel_author">Autor:</label>
+                <input type="text" id="meta-author">
+            </div>
+            <div class="field">
+                <label for="meta-synopsis" data-i18n="lbl_novel_synopsis">Sinopsis:</label>
+                <textarea id="meta-synopsis"></textarea>
+            </div>
+        </details>
+
+        <!-- Chapter Manager -->
+        <details id="details-chapters" class="hidden">
+            <summary><span data-i18n="section_chapters">Capítulos Guardados</span></summary>
+            <div id="chapter-list" class="chapter-list"></div>
+        </details>
+
+        <button id="btn-clear" class="btn-clear" data-i18n="btn_clear">Reiniciar Todo</button>
+        <div id="status-text"></div>
     </div>
 
+    <script src="jspdf.min.js"></script>
     <script src="locales.js"></script>
+    <script src="cleaner.js"></script>
+    <script src="exporter.js"></script>
     <script src="popup.js"></script>
 </body>
 </html>
