@@ -506,20 +506,19 @@ const NovelCleaner = (() => {
     ]);
 
     /**
-     * Scans chapters and auto-detects frequent proper names (character names, places,
-     * hero aliases) by looking for capitalized words/bigrams occurring mid-sentence.
+     * Scans ALL chapters (plus optional synopsis) and auto-detects frequent proper names
+     * (character names, places, hero aliases) occurring mid-sentence across the entire novel.
      */
-    function extractProperNames(chapters, maxNames = 25) {
+    function extractProperNames(chapters, maxNames = 80, extraText = '') {
         if (!Array.isArray(chapters) || chapters.length === 0) return [];
-        const sampleChapters = chapters.slice(0, 30);
         const counts = new Map();
 
         // Match capitalized 1-2 word tokens (including hyphenated like Spider-Man) that appear
         // AFTER a lowercase word or comma (mid-sentence) to avoid sentence-start false positives.
         const midSentenceRx = /(?:[a-z,;:])\s+([A-Z][a-zA-Z'-]{1,20}(?:\s+[A-Z][a-zA-Z'-]{1,20})?)/g;
 
-        for (const ch of sampleChapters) {
-            const txt = String(ch?.text || '');
+        const scanText = (txt) => {
+            midSentenceRx.lastIndex = 0;
             let m;
             while ((m = midSentenceRx.exec(txt)) !== null) {
                 const candidate = m[1].replace(/['’]s$/i, '').trim();
@@ -527,7 +526,6 @@ const NovelCleaner = (() => {
                 const parts = candidate.split(/\s+/);
                 if (parts.every(p => NAME_STOPWORDS.has(p))) continue;
                 if (parts.length === 2 && (NAME_STOPWORDS.has(parts[0]) || NAME_STOPWORDS.has(parts[1]))) {
-                    // Keep the non-stopword half if valid
                     const keep = NAME_STOPWORDS.has(parts[0]) ? parts[1] : parts[0];
                     if (keep.length >= 2 && !NAME_STOPWORDS.has(keep)) {
                         counts.set(keep, (counts.get(keep) || 0) + 1);
@@ -536,9 +534,14 @@ const NovelCleaner = (() => {
                 }
                 counts.set(candidate, (counts.get(candidate) || 0) + 1);
             }
+        };
+
+        if (extraText) scanText(String(extraText));
+        for (const ch of chapters) {
+            scanText(String(ch?.text || ''));
         }
 
-        const minFreq = sampleChapters.length <= 3 ? 2 : 3;
+        const minFreq = chapters.length > 50 ? 4 : (chapters.length <= 3 ? 2 : 3);
         return Array.from(counts.entries())
             .filter(([, c]) => c >= minFreq)
             .sort((a, b) => b[1] - a[1])

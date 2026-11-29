@@ -164,13 +164,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     btnDetectNames.onclick = () => {
         const chapters = Array.isArray(bookData?.chapters) ? bookData.chapters : [];
-        const detected = NovelCleaner.extractProperNames(chapters, 25);
+        const extra = `${bookData?.novelTitle || ''}\n${bookData?.novelSynopsis || ''}`;
+        const detected = NovelCleaner.extractProperNames(chapters, 80, extra);
         if (!detected.length) return;
         const existingLines = glossaryEl.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
         const existingKeys = new Set(existingLines.map(l => l.split('=')[0].trim()));
         const additions = detected.filter(name => !existingKeys.has(name));
         glossaryEl.value = [...existingLines, ...additions].join('\n');
         chrome.storage.local.set({ glossaryText: glossaryEl.value });
+        btnDetectNames.textContent = `Auto-detectar nombres (${detected.length} en ${chapters.length} caps)`;
     };
 
     async function translateOne(tr, from, to, text, glossaryEntries) {
