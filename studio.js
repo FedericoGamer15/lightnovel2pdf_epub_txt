@@ -80,11 +80,7 @@ document.addEventListener('DOMContentLoaded', () => {
             batchSize: 16,
             cacheSize: 20000,
             useNativeIntGemm: false,
-            registryUrl: 'https://bergamot.s3.amazonaws.com/models/index.json',
-            onerror: (err) => {
-                console.error('Bergamot worker error:', err);
-                logMain.textContent = `Error del worker: ${err.message || err}`;
-            }
+            registryUrl: 'https://bergamot.s3.amazonaws.com/models/index.json'
         });
         return translator;
     }
