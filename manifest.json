@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Novel Scraper Pro — PDF, EPUB & Offline AI",
-  "version": "7.0.1",
+  "version": "7.0.2",
   "description": "Descarga novelas web y ligeras a PDF (Claro/Oscuro/Sepia/Móvil), EPUB 3.0 y TXT con modo Turbo y traductor neuronal local 100% offline.",
   "permissions": [
     "activeTab",
