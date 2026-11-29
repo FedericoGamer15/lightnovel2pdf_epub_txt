@@ -4,7 +4,7 @@
  * Zero API keys, zero HTTP 429 limits, 100% local in Brave / Chrome / Edge.
  */
 
-import { pipeline, env } from './lib/transformers.web.min.js';
+import { pipeline, env } from './lib/transformers.min.js';
 
 env.allowLocalModels = false;
 env.useBrowserCache = true;

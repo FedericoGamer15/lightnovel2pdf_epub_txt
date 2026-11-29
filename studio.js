@@ -82,8 +82,10 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         };
         worker.onerror = (err) => {
+            const detail = err?.message || `${err?.filename || 'local_worker.js'}:${err?.lineno || '?'}`;
+            console.error('Worker onerror:', err);
             for (const [, h] of pendingRequests) {
-                h.reject(new Error(err.message || 'Worker error'));
+                h.reject(new Error(`Worker error (${detail})`));
             }
             pendingRequests.clear();
         };
