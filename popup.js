@@ -31,6 +31,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnExport = document.getElementById('btn-export');
     const exportProgressWrap = document.getElementById('export-progress-wrap');
     const exportProgressFill = document.getElementById('export-progress-fill');
+    const exportLog = document.getElementById('export-log');
     const coverThumb = document.getElementById('cover-thumb');
     const coverStatus = document.getElementById('cover-status');
     const btnCoverUpload = document.getElementById('btn-cover-upload');
@@ -395,12 +396,35 @@ document.addEventListener('DOMContentLoaded', () => {
         chrome.storage.local.remove('novelCover', updateUI);
     };
 
-    // Export Handler (runs directly in popup — supports optional on-demand translation!)
+    function formatEta(sec) {
+        if (sec === null || sec === undefined) return t('status_calculating');
+        if (sec <= 0) return '0s';
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return m > 0 ? `${m}m ${s}s` : `${s}s`;
+    }
+
+    function setExportLog(mainLine, etaLine = '') {
+        exportLog.classList.remove('hidden');
+        exportLog.textContent = '';
+        const mainDiv = document.createElement('div');
+        mainDiv.textContent = mainLine;
+        exportLog.appendChild(mainDiv);
+        if (etaLine) {
+            const etaSpan = document.createElement('span');
+            etaSpan.className = 'log-eta';
+            etaSpan.textContent = etaLine;
+            exportLog.appendChild(etaSpan);
+        }
+    }
+
+    // Export Handler (runs directly in popup — supports hybrid fast translation + live log & ETA!)
     btnExport.onclick = () => {
         btnExport.disabled = true;
         setStatus(t('status_generating'));
         exportProgressWrap.classList.remove('hidden');
-        exportProgressFill.style.width = '5%';
+        exportProgressFill.style.width = '4%';
+        setExportLog(t('status_generating'));
 
         const translateLang = translateSelect.value || 'original';
 
@@ -410,11 +434,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 const exportLang = (translateLang !== 'original') ? translateLang : currentLang;
 
                 if (translateLang !== 'original' && typeof NovelTranslator !== 'undefined') {
-                    exportData = await NovelTranslator.translateBook(data, translateLang, ({ chapterIndex, totalChapters, percent }) => {
-                        setStatus(`${t('status_translating')} ${chapterIndex} / ${totalChapters}...`);
-                        exportProgressFill.style.width = `${Math.max(5, Math.round(percent * 0.75))}%`;
+                    const langCode = translateLang.toUpperCase();
+                    exportData = await NovelTranslator.translateBook(data, translateLang, ({ chapterIndex, totalChapters, percent, etaSeconds, engine }) => {
+                        const modeTag = engine === 'local' ? 'AI Local' : 'Turbo Cloud';
+                        const mainMsg = `🌐 ${t('status_translating')} [${langCode} · ${modeTag}]: ${chapterIndex} / ${totalChapters} (${percent}%)`;
+                        const etaMsg = `⏱ ${t('status_time_left')} ${formatEta(etaSeconds)}`;
+                        setExportLog(mainMsg, etaMsg);
+                        exportProgressFill.style.width = `${Math.max(4, Math.round(percent * 0.8))}%`;
                     });
-                    setStatus(t('status_generating'));
+                    setExportLog(`📦 ${t('status_generating')} (${selectedFormat.toUpperCase()})...`);
                 }
 
                 if (selectedFormat === 'epub') {
@@ -442,19 +470,22 @@ document.addEventListener('DOMContentLoaded', () => {
                             fontSize: parseInt(pdfFontSize.value, 10)
                         },
                         (pct) => {
-                            const scaled = (translateLang !== 'original') ? (75 + Math.round(pct * 0.25)) : pct;
+                            const scaled = (translateLang !== 'original') ? (80 + Math.round(pct * 0.2)) : pct;
                             exportProgressFill.style.width = `${scaled}%`;
+                            setExportLog(`📄 ${t('status_generating')} (${pct}%)`);
                         }
                     );
                     doc.save(NovelCleaner.buildExportFilename(exportData, 'pdf', { translateLang }));
                 }
                 setStatus(t('status_exported'), 'ok');
+                setExportLog(`✓ ${t('status_exported')}`);
             } catch (err) {
                 console.error('Export failed:', err);
                 setStatus(t('status_export_error'), 'err');
+                setExportLog(`✕ ${t('status_export_error')}`);
             } finally {
                 btnExport.disabled = false;
-                setTimeout(() => exportProgressWrap.classList.add('hidden'), 1200);
+                setTimeout(() => exportProgressWrap.classList.add('hidden'), 1500);
             }
         });
     };
