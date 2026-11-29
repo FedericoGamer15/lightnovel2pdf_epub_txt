@@ -11,7 +11,7 @@
 const NovelTranslator = (() => {
     const ENDPOINT = 'https://translate.googleapis.com/translate_a/single';
     const MAX_CHUNK_CHARS = 4500;
-    const DEFAULT_CONCURRENCY = 4;
+    const REQUEST_DELAY_MS = 250;
 
     function sleep(ms) {
         return new Promise(resolve => setTimeout(resolve, ms));
@@ -68,9 +68,12 @@ const NovelTranslator = (() => {
             });
 
             if (resp.status === 429 || resp.status >= 500) {
-                if (rateState) rateState.throttled = true;
+                if (rateState) {
+                    rateState.throttled = true;
+                    rateState.rateLimitedCount++;
+                }
                 if (attempt <= 3) {
-                    await sleep(1000 * attempt);
+                    await sleep(1500 * attempt);
                     return translateChunkCloud(text, targetLang, rateState, attempt + 1);
                 }
                 throw new Error(`HTTP ${resp.status}`);
@@ -172,68 +175,56 @@ const NovelTranslator = (() => {
 
         const localTranslator = await tryCreateLocalTranslator(sample, targetLang);
         const engine = localTranslator ? 'local' : 'cloud';
-        const rateState = { throttled: false };
+        const rateState = { throttled: false, rateLimitedCount: 0 };
         const startTime = Date.now();
 
         if (onProgress) {
-            onProgress({ chapterIndex: 0, totalChapters: total, percent: 0, etaSeconds: null, engine });
+            onProgress({ chapterIndex: 0, totalChapters: total, percent: 0, etaSeconds: null, engine, rateLimitedCount: 0 });
         }
 
         const translateOneText = async (txt) => {
             if (!txt) return '';
             if (localTranslator) return localTranslator.translate(txt).catch(() => txt);
-            return translateChunkCloud(txt, targetLang, rateState);
+            const res = await translateChunkCloud(txt, targetLang, rateState);
+            await sleep(REQUEST_DELAY_MS);
+            return res;
         };
 
-        const [novelTitle, novelSynopsis] = await Promise.all([
-            translateOneText(bookData.novelTitle),
-            translateOneText(bookData.novelSynopsis)
-        ]);
+        const novelTitle = await translateOneText(bookData.novelTitle);
+        const novelSynopsis = await translateOneText(bookData.novelSynopsis);
 
         const translatedChapters = new Array(total);
-        let completed = 0;
-        let nextIndex = 0;
 
-        // Parallel worker pool (1 worker for local AI to avoid contention, 4 workers for Turbo Cloud)
-        const workerCount = localTranslator ? 1 : Math.min(DEFAULT_CONCURRENCY, Math.max(1, total));
+        for (let idx = 0; idx < total; idx++) {
+            translatedChapters[idx] = await translateSingleChapter(
+                chapters[idx],
+                targetLang,
+                localTranslator,
+                rateState
+            );
 
-        const worker = async () => {
-            while (true) {
-                const idx = nextIndex++;
-                if (idx >= total) break;
-
-                translatedChapters[idx] = await translateSingleChapter(
-                    chapters[idx],
-                    targetLang,
-                    localTranslator,
-                    rateState
-                );
-
-                completed++;
-                if (onProgress) {
-                    const elapsedMs = Date.now() - startTime;
-                    const msPerChap = elapsedMs / completed;
-                    const remainingChaps = total - completed;
-                    const etaSeconds = remainingChaps > 0
-                        ? Math.max(1, Math.round((remainingChaps * msPerChap) / 1000))
-                        : 0;
-                    onProgress({
-                        chapterIndex: completed,
-                        totalChapters: total,
-                        percent: Math.round((completed / Math.max(1, total)) * 100),
-                        etaSeconds,
-                        engine
-                    });
-                }
-
-                // If cloud started rate-limiting, add a gentle pause
-                if (!localTranslator && rateState.throttled) {
-                    await sleep(300);
-                }
+            const completed = idx + 1;
+            if (onProgress) {
+                const elapsedMs = Date.now() - startTime;
+                const msPerChap = elapsedMs / completed;
+                const remainingChaps = total - completed;
+                const etaSeconds = remainingChaps > 0
+                    ? Math.max(1, Math.round((remainingChaps * msPerChap) / 1000))
+                    : 0;
+                onProgress({
+                    chapterIndex: completed,
+                    totalChapters: total,
+                    percent: Math.round((completed / Math.max(1, total)) * 100),
+                    etaSeconds,
+                    engine,
+                    rateLimitedCount: rateState.rateLimitedCount
+                });
             }
-        };
 
-        await Promise.all(Array.from({ length: workerCount }, () => worker()));
+            if (!localTranslator) {
+                await sleep(rateState.throttled ? 600 : REQUEST_DELAY_MS);
+            }
+        }
 
         if (localTranslator && typeof localTranslator.destroy === 'function') {
             try { localTranslator.destroy(); } catch (_) {}

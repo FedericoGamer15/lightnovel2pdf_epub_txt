@@ -435,10 +435,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (translateLang !== 'original' && typeof NovelTranslator !== 'undefined') {
                     const langCode = translateLang.toUpperCase();
-                    exportData = await NovelTranslator.translateBook(data, translateLang, ({ chapterIndex, totalChapters, percent, etaSeconds, engine }) => {
-                        const modeTag = engine === 'local' ? 'AI Local' : 'Turbo Cloud';
+                    exportData = await NovelTranslator.translateBook(data, translateLang, ({ chapterIndex, totalChapters, percent, etaSeconds, engine, rateLimitedCount }) => {
+                        const modeTag = engine === 'local' ? 'AI Local' : 'Cloud Batch';
                         const mainMsg = `🌐 ${t('status_translating')} [${langCode} · ${modeTag}]: ${chapterIndex} / ${totalChapters} (${percent}%)`;
-                        const etaMsg = `⏱ ${t('status_time_left')} ${formatEta(etaSeconds)}`;
+                        const warn = rateLimitedCount > 0 ? ` · ⚠ 429 (${rateLimitedCount})` : '';
+                        const etaMsg = `⏱ ${t('status_time_left')} ${formatEta(etaSeconds)}${warn}`;
                         setExportLog(mainMsg, etaMsg);
                         exportProgressFill.style.width = `${Math.max(4, Math.round(percent * 0.8))}%`;
                     });
