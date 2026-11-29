@@ -27,8 +27,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const pdfFont = document.getElementById('pdf-font');
     const pdfFontSize = document.getElementById('pdf-fontsize');
     const fontSizeVal = document.getElementById('fontsize-val');
-    const translateSelect = document.getElementById('translate-select');
     const btnExport = document.getElementById('btn-export');
+    const btnOpenStudio = document.getElementById('btn-open-studio');
     const exportProgressWrap = document.getElementById('export-progress-wrap');
     const exportProgressFill = document.getElementById('export-progress-fill');
     const exportLog = document.getElementById('export-log');
@@ -40,9 +40,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const metaTitle = document.getElementById('meta-title');
     const metaAuthor = document.getElementById('meta-author');
     const metaSynopsis = document.getElementById('meta-synopsis');
-    const keyGroq = document.getElementById('key-groq');
-    const keyGemini = document.getElementById('key-gemini');
-    const keyOpenRouter = document.getElementById('key-openrouter');
     const detailsChapters = document.getElementById('details-chapters');
     const chapterListEl = document.getElementById('chapter-list');
     const btnClear = document.getElementById('btn-clear');
@@ -178,7 +175,7 @@ document.addEventListener('DOMContentLoaded', () => {
         chrome.storage.local.get([
             'isScraping', 'isPaused', 'chapters', 'selectors', 'totalChaptersTarget',
             'engine', 'delayMs', 'novelTitle', 'novelAuthor', 'novelSynopsis', 'novelCover',
-            'exportPrefs', 'aiKeys'
+            'exportPrefs'
         ], (data) => {
             const chapters = Array.isArray(data.chapters) ? data.chapters : [];
             const count = chapters.length;
@@ -210,12 +207,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (document.activeElement !== metaTitle) metaTitle.value = data.novelTitle || '';
             if (document.activeElement !== metaAuthor) metaAuthor.value = data.novelAuthor || '';
             if (document.activeElement !== metaSynopsis) metaSynopsis.value = data.novelSynopsis || '';
-
-            if (data.aiKeys) {
-                if (document.activeElement !== keyGroq) keyGroq.value = data.aiKeys.groq || '';
-                if (document.activeElement !== keyGemini) keyGemini.value = data.aiKeys.gemini || '';
-                if (document.activeElement !== keyOpenRouter) keyOpenRouter.value = data.aiKeys.openrouter || '';
-            }
 
             if (data.exportPrefs) {
                 if (data.exportPrefs.theme) pdfTheme.value = data.exportPrefs.theme;
@@ -389,23 +380,11 @@ document.addEventListener('DOMContentLoaded', () => {
     metaAuthor.oninput = scheduleMetaSave;
     metaSynopsis.oninput = scheduleMetaSave;
 
-    // Auto-save optional Free AI Keys
-    let keysSaveTimer = null;
-    function scheduleKeysSave() {
-        clearTimeout(keysSaveTimer);
-        keysSaveTimer = setTimeout(() => {
-            chrome.storage.local.set({
-                aiKeys: {
-                    groq: keyGroq.value.trim(),
-                    gemini: keyGemini.value.trim(),
-                    openrouter: keyOpenRouter.value.trim()
-                }
-            });
-        }, 250);
-    }
-    keyGroq.oninput = scheduleKeysSave;
-    keyGemini.oninput = scheduleKeysSave;
-    keyOpenRouter.oninput = scheduleKeysSave;
+    // Open full-page Offline AI Translation Studio tab
+    btnOpenStudio.onclick = () => {
+        chrome.tabs.create({ url: chrome.runtime.getURL('studio.html') });
+        window.close();
+    };
 
     // Cover Upload / Remove directly from Popup
     btnCoverUpload.onclick = () => popupCoverInput.click();
@@ -445,75 +424,46 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Export Handler (runs directly in popup — supports hybrid fast translation + live log & ETA!)
+    // Direct Export Handler (fast untranslated export right from popup)
     btnExport.onclick = () => {
         btnExport.disabled = true;
         setStatus(t('status_generating'));
         exportProgressWrap.classList.remove('hidden');
-        exportProgressFill.style.width = '4%';
+        exportProgressFill.style.width = '10%';
         setExportLog(t('status_generating'));
 
-        const translateLang = translateSelect.value || 'original';
-
-        chrome.storage.local.get(['chapters', 'novelTitle', 'novelAuthor', 'novelCover', 'novelSynopsis', 'aiKeys'], async (data) => {
+        chrome.storage.local.get(['chapters', 'novelTitle', 'novelAuthor', 'novelCover', 'novelSynopsis'], async (data) => {
             try {
-                let exportData = data;
-                const exportLang = (translateLang !== 'original') ? translateLang : currentLang;
-
-                if (translateLang !== 'original' && typeof NovelTranslator !== 'undefined') {
-                    const langCode = translateLang.toUpperCase();
-                    exportData = await NovelTranslator.translateBook(
-                        data,
-                        translateLang,
-                        ({ chapterIndex, totalChapters, percent, etaSeconds, provider, failovers, lastError, waitingSec }) => {
-                            if (waitingSec > 0) {
-                                const mainMsg = `⏳ [${langCode}] Pausado por límite API (${waitingSec}s) · ${chapterIndex} / ${totalChapters}`;
-                                const errHint = lastError ? `Motivo: ${lastError}` : '';
-                                setExportLog(mainMsg, errHint);
-                            } else {
-                                const mainMsg = `🤖 ${t('status_translating')} [${langCode} · ${provider}]: ${chapterIndex} / ${totalChapters} (${percent}%)`;
-                                const errHint = (failovers > 0 && lastError) ? ` · (${lastError})` : '';
-                                const etaMsg = `⏱ ${t('status_time_left')} ${formatEta(etaSeconds)}${errHint}`;
-                                setExportLog(mainMsg, etaMsg);
-                            }
-                            exportProgressFill.style.width = `${Math.max(4, Math.round(percent * 0.8))}%`;
-                        },
-                        { apiKeys: data.aiKeys || {} }
-                    );
-                    setExportLog(`📦 ${t('status_generating')} (${selectedFormat.toUpperCase()})...`);
-                }
-
                 if (selectedFormat === 'epub') {
-                    const bytes = NovelExporter.buildEpubBytes(exportData, { lang: exportLang });
+                    const bytes = NovelExporter.buildEpubBytes(data, { lang: currentLang });
                     exportProgressFill.style.width = '100%';
                     NovelExporter.downloadBlob(
                         new Blob([bytes], { type: 'application/epub+zip' }),
-                        NovelCleaner.buildExportFilename(exportData, 'epub', { translateLang })
+                        NovelCleaner.buildExportFilename(data, 'epub')
                     );
                 } else if (selectedFormat === 'txt') {
-                    const txt = NovelExporter.buildTxtContent(exportData, { lang: exportLang });
+                    const txt = NovelExporter.buildTxtContent(data, { lang: currentLang });
                     exportProgressFill.style.width = '100%';
                     NovelExporter.downloadBlob(
                         new Blob([txt], { type: 'text/plain;charset=utf-8' }),
-                        NovelCleaner.buildExportFilename(exportData, 'txt', { translateLang })
+                        NovelCleaner.buildExportFilename(data, 'txt')
                     );
                 } else {
                     const doc = await NovelExporter.generatePDF(
-                        exportData,
+                        data,
                         {
-                            lang: exportLang,
+                            lang: currentLang,
                             theme: pdfTheme.value,
                             pageSize: pdfSize.value,
                             fontFamily: pdfFont.value,
                             fontSize: parseInt(pdfFontSize.value, 10)
                         },
                         (pct) => {
-                            const scaled = (translateLang !== 'original') ? (80 + Math.round(pct * 0.2)) : pct;
-                            exportProgressFill.style.width = `${scaled}%`;
+                            exportProgressFill.style.width = `${pct}%`;
                             setExportLog(`📄 ${t('status_generating')} (${pct}%)`);
                         }
                     );
-                    doc.save(NovelCleaner.buildExportFilename(exportData, 'pdf', { translateLang }));
+                    doc.save(NovelCleaner.buildExportFilename(data, 'pdf'));
                 }
                 setStatus(t('status_exported'), 'ok');
                 setExportLog(`✓ ${t('status_exported')}`);
@@ -530,12 +480,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     btnClear.onclick = () => {
         if (!confirm(t('confirm_clear'))) return;
-        chrome.storage.local.get(['language', 'siteProfiles', 'aiKeys'], (res) => {
+        chrome.storage.local.get(['language', 'siteProfiles'], (res) => {
             chrome.storage.local.clear(() => {
                 chrome.storage.local.set({
                     language: res.language || currentLang,
-                    siteProfiles: res.siteProfiles || {},
-                    aiKeys: res.aiKeys || {}
+                    siteProfiles: res.siteProfiles || {}
                 }, () => {
                     setStatus(t('status_setup'));
                     updateUI();

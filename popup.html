@@ -402,21 +402,8 @@
                 </div>
             </div>
 
-            <div class="field" style="margin-top:8px;">
-                <label for="translate-select" data-i18n="lbl_translate">Traducir al exportar:</label>
-                <select id="translate-select">
-                    <option value="original" data-i18n="translate_none">Original (sin traducir)</option>
-                    <option value="es">Español (ES)</option>
-                    <option value="en">English (EN)</option>
-                    <option value="pt">Português (PT)</option>
-                    <option value="fr">Français (FR)</option>
-                    <option value="de">Deutsch (DE)</option>
-                    <option value="it">Italiano (IT)</option>
-                    <option value="ja">日本語 (JA)</option>
-                </select>
-            </div>
-
             <button id="btn-export" class="btn-primary" data-i18n="btn_export_pdf">Descargar PDF</button>
+            <button id="btn-open-studio" class="btn-accent" style="margin-top:7px;" data-i18n="btn_open_studio">🧠 Traducir Offline (Abrir Estudio)</button>
             <div id="export-progress-wrap" class="progress-track hidden">
                 <div id="export-progress-fill" class="progress-fill"></div>
             </div>
@@ -454,26 +441,6 @@
             </div>
         </details>
 
-        <!-- Free AI Keys for Multi-AI Failover Translation -->
-        <details id="details-ai-keys">
-            <summary data-i18n="section_ai_keys">APIs de IA Gratis (Traducción rápida)</summary>
-            <p style="margin:0 0 8px 0; font-size:11px; color:var(--muted); line-height:1.35;" data-i18n="ai_keys_hint">
-                Opcional. Si una IA llega al límite, cambia automáticamente a la siguiente (Groq → Gemini → OpenRouter → Google/MyMemory).
-            </p>
-            <div class="field">
-                <label for="key-groq">Groq API Key (console.groq.com):</label>
-                <input type="password" id="key-groq" placeholder="gsk_...">
-            </div>
-            <div class="field">
-                <label for="key-gemini">Gemini API Key (aistudio.google.com):</label>
-                <input type="password" id="key-gemini" placeholder="AIza...">
-            </div>
-            <div class="field">
-                <label for="key-openrouter">OpenRouter API Key (openrouter.ai):</label>
-                <input type="password" id="key-openrouter" placeholder="sk-or-...">
-            </div>
-        </details>
-
         <!-- Chapter Manager -->
         <details id="details-chapters" class="hidden">
             <summary><span data-i18n="section_chapters">Capítulos Guardados</span></summary>
@@ -487,7 +454,6 @@
     <script src="jspdf.min.js"></script>
     <script src="locales.js"></script>
     <script src="cleaner.js"></script>
-    <script src="translator.js"></script>
     <script src="exporter.js"></script>
     <script src="popup.js"></script>
 </body>
