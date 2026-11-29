@@ -40,6 +40,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const metaTitle = document.getElementById('meta-title');
     const metaAuthor = document.getElementById('meta-author');
     const metaSynopsis = document.getElementById('meta-synopsis');
+    const keyGroq = document.getElementById('key-groq');
+    const keyGemini = document.getElementById('key-gemini');
+    const keyOpenRouter = document.getElementById('key-openrouter');
     const detailsChapters = document.getElementById('details-chapters');
     const chapterListEl = document.getElementById('chapter-list');
     const btnClear = document.getElementById('btn-clear');
@@ -175,7 +178,7 @@ document.addEventListener('DOMContentLoaded', () => {
         chrome.storage.local.get([
             'isScraping', 'isPaused', 'chapters', 'selectors', 'totalChaptersTarget',
             'engine', 'delayMs', 'novelTitle', 'novelAuthor', 'novelSynopsis', 'novelCover',
-            'exportPrefs'
+            'exportPrefs', 'aiKeys'
         ], (data) => {
             const chapters = Array.isArray(data.chapters) ? data.chapters : [];
             const count = chapters.length;
@@ -207,6 +210,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (document.activeElement !== metaTitle) metaTitle.value = data.novelTitle || '';
             if (document.activeElement !== metaAuthor) metaAuthor.value = data.novelAuthor || '';
             if (document.activeElement !== metaSynopsis) metaSynopsis.value = data.novelSynopsis || '';
+
+            if (data.aiKeys) {
+                if (document.activeElement !== keyGroq) keyGroq.value = data.aiKeys.groq || '';
+                if (document.activeElement !== keyGemini) keyGemini.value = data.aiKeys.gemini || '';
+                if (document.activeElement !== keyOpenRouter) keyOpenRouter.value = data.aiKeys.openrouter || '';
+            }
 
             if (data.exportPrefs) {
                 if (data.exportPrefs.theme) pdfTheme.value = data.exportPrefs.theme;
@@ -380,6 +389,24 @@ document.addEventListener('DOMContentLoaded', () => {
     metaAuthor.oninput = scheduleMetaSave;
     metaSynopsis.oninput = scheduleMetaSave;
 
+    // Auto-save optional Free AI Keys
+    let keysSaveTimer = null;
+    function scheduleKeysSave() {
+        clearTimeout(keysSaveTimer);
+        keysSaveTimer = setTimeout(() => {
+            chrome.storage.local.set({
+                aiKeys: {
+                    groq: keyGroq.value.trim(),
+                    gemini: keyGemini.value.trim(),
+                    openrouter: keyOpenRouter.value.trim()
+                }
+            });
+        }, 250);
+    }
+    keyGroq.oninput = scheduleKeysSave;
+    keyGemini.oninput = scheduleKeysSave;
+    keyOpenRouter.oninput = scheduleKeysSave;
+
     // Cover Upload / Remove directly from Popup
     btnCoverUpload.onclick = () => popupCoverInput.click();
     popupCoverInput.onchange = (e) => {
@@ -428,21 +455,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const translateLang = translateSelect.value || 'original';
 
-        chrome.storage.local.get(['chapters', 'novelTitle', 'novelAuthor', 'novelCover', 'novelSynopsis'], async (data) => {
+        chrome.storage.local.get(['chapters', 'novelTitle', 'novelAuthor', 'novelCover', 'novelSynopsis', 'aiKeys'], async (data) => {
             try {
                 let exportData = data;
                 const exportLang = (translateLang !== 'original') ? translateLang : currentLang;
 
                 if (translateLang !== 'original' && typeof NovelTranslator !== 'undefined') {
                     const langCode = translateLang.toUpperCase();
-                    exportData = await NovelTranslator.translateBook(data, translateLang, ({ chapterIndex, totalChapters, percent, etaSeconds, engine, rateLimitedCount }) => {
-                        const modeTag = engine === 'local' ? 'AI Local' : 'Cloud Batch';
-                        const mainMsg = `🌐 ${t('status_translating')} [${langCode} · ${modeTag}]: ${chapterIndex} / ${totalChapters} (${percent}%)`;
-                        const warn = rateLimitedCount > 0 ? ` · ⚠ 429 (${rateLimitedCount})` : '';
-                        const etaMsg = `⏱ ${t('status_time_left')} ${formatEta(etaSeconds)}${warn}`;
-                        setExportLog(mainMsg, etaMsg);
-                        exportProgressFill.style.width = `${Math.max(4, Math.round(percent * 0.8))}%`;
-                    });
+                    exportData = await NovelTranslator.translateBook(
+                        data,
+                        translateLang,
+                        ({ chapterIndex, totalChapters, percent, etaSeconds, provider, failovers }) => {
+                            const mainMsg = `🤖 ${t('status_translating')} [${langCode} · ${provider}]: ${chapterIndex} / ${totalChapters} (${percent}%)`;
+                            const warn = failovers > 0 ? ` · ↻ ${failovers}` : '';
+                            const etaMsg = `⏱ ${t('status_time_left')} ${formatEta(etaSeconds)}${warn}`;
+                            setExportLog(mainMsg, etaMsg);
+                            exportProgressFill.style.width = `${Math.max(4, Math.round(percent * 0.8))}%`;
+                        },
+                        { apiKeys: data.aiKeys || {} }
+                    );
                     setExportLog(`📦 ${t('status_generating')} (${selectedFormat.toUpperCase()})...`);
                 }
 
@@ -493,11 +524,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     btnClear.onclick = () => {
         if (!confirm(t('confirm_clear'))) return;
-        chrome.storage.local.get(['language', 'siteProfiles'], (res) => {
+        chrome.storage.local.get(['language', 'siteProfiles', 'aiKeys'], (res) => {
             chrome.storage.local.clear(() => {
                 chrome.storage.local.set({
                     language: res.language || currentLang,
-                    siteProfiles: res.siteProfiles || {}
+                    siteProfiles: res.siteProfiles || {},
+                    aiKeys: res.aiKeys || {}
                 }, () => {
                     setStatus(t('status_setup'));
                     updateUI();

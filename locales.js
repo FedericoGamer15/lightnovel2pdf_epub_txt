@@ -1,7 +1,7 @@
 const TRANSLATIONS = {
     es: {
         app_title: "Novel Scraper Pro",
-        version_badge: "v6.1",
+        version_badge: "v6.2",
         btn_autodetect: "Auto-Detectar Página",
         btn_wizard: "Asistente Visual",
         is_new_novel: "Configura esta novela automáticamente o con el asistente visual.",
@@ -95,11 +95,13 @@ const TRANSLATIONS = {
         pdf_cover_failed: "Aviso: no se pudo insertar la imagen de portada.",
         lbl_translate: "Traducir al exportar:",
         translate_none: "Original (sin traducir)",
-        status_translating: "Traduciendo capítulo"
+        status_translating: "Traduciendo capítulo",
+        section_ai_keys: "APIs de IA Gratis (Traducción rápida)",
+        ai_keys_hint: "Opcional. Si una IA llega al límite, cambia automáticamente a la siguiente (Groq → Gemini → OpenRouter → Google/MyMemory)."
     },
     en: {
         app_title: "Novel Scraper Pro",
-        version_badge: "v6.1",
+        version_badge: "v6.2",
         btn_autodetect: "Auto-Detect Page",
         btn_wizard: "Visual Wizard",
         is_new_novel: "Configure this novel automatically or with the visual wizard.",
@@ -193,11 +195,13 @@ const TRANSLATIONS = {
         pdf_cover_failed: "Notice: cover image could not be embedded.",
         lbl_translate: "Translate on export:",
         translate_none: "Original (no translation)",
-        status_translating: "Translating chapter"
+        status_translating: "Translating chapter",
+        section_ai_keys: "Free AI APIs (Fast Translation)",
+        ai_keys_hint: "Optional. Auto-fails over when a provider hits rate limits (Groq → Gemini → OpenRouter → Google/MyMemory)."
     },
     pt: {
         app_title: "Novel Scraper Pro",
-        version_badge: "v6.1",
+        version_badge: "v6.2",
         btn_autodetect: "Auto-Detectar Página",
         btn_wizard: "Assistente Visual",
         is_new_novel: "Configure esta novel automaticamente ou com o assistente visual.",
@@ -291,7 +295,9 @@ const TRANSLATIONS = {
         pdf_cover_failed: "Aviso: não foi possível inserir a imagem de capa.",
         lbl_translate: "Traduzir ao exportar:",
         translate_none: "Original (sem tradução)",
-        status_translating: "Traduzindo capítulo"
+        status_translating: "Traduzindo capítulo",
+        section_ai_keys: "APIs de IA Grátis (Tradução rápida)",
+        ai_keys_hint: "Opcional. Troca automaticamente se uma IA atingir o limite (Groq → Gemini → OpenRouter → Google/MyMemory)."
     }
 };
 
