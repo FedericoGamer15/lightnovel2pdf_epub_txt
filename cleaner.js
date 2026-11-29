@@ -506,11 +506,13 @@ const NovelCleaner = (() => {
     ]);
 
     /**
-     * Scans ALL chapters (plus optional synopsis) and auto-detects frequent proper names
-     * (character names, places, hero aliases) occurring mid-sentence across the entire novel.
+     * Scans the first half of the novel's chapters (plus title/synopsis) and auto-detects
+     * frequent proper names (character names, places, hero aliases) occurring mid-sentence.
      */
     function extractProperNames(chapters, maxNames = 80, extraText = '') {
         if (!Array.isArray(chapters) || chapters.length === 0) return [];
+        const halfCount = Math.max(1, Math.ceil(chapters.length / 2));
+        const sampleChapters = chapters.slice(0, halfCount);
         const counts = new Map();
 
         // Match capitalized 1-2 word tokens (including hyphenated like Spider-Man) that appear
@@ -537,11 +539,11 @@ const NovelCleaner = (() => {
         };
 
         if (extraText) scanText(String(extraText));
-        for (const ch of chapters) {
+        for (const ch of sampleChapters) {
             scanText(String(ch?.text || ''));
         }
 
-        const minFreq = chapters.length > 50 ? 4 : (chapters.length <= 3 ? 2 : 3);
+        const minFreq = sampleChapters.length > 50 ? 4 : (sampleChapters.length <= 3 ? 2 : 3);
         return Array.from(counts.entries())
             .filter(([, c]) => c >= minFreq)
             .sort((a, b) => b[1] - a[1])

@@ -172,7 +172,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const additions = detected.filter(name => !existingKeys.has(name));
         glossaryEl.value = [...existingLines, ...additions].join('\n');
         chrome.storage.local.set({ glossaryText: glossaryEl.value });
-        btnDetectNames.textContent = `Auto-detectar nombres (${detected.length} en ${chapters.length} caps)`;
+        const scannedCount = Math.max(1, Math.ceil(chapters.length / 2));
+        btnDetectNames.textContent = `Auto-detectar nombres (${detected.length} en ${scannedCount}/${chapters.length} caps)`;
     };
 
     async function translateOne(tr, from, to, text, glossaryEntries) {
