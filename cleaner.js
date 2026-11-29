@@ -489,6 +489,144 @@ const NovelCleaner = (() => {
         return (hash >>> 0).toString(16);
     }
 
+    // =========================================================================
+    // PROPER-NAME AUTO-DETECTION & GLOSSARY PLACEHOLDER SHIELDING (v7.2)
+    // =========================================================================
+    const NAME_STOPWORDS = new Set([
+        'I', 'The', 'A', 'An', 'In', 'On', 'At', 'To', 'For', 'Of', 'By', 'With', 'From',
+        'And', 'Or', 'But', 'Nor', 'So', 'Yet', 'If', 'Then', 'Else', 'When', 'While',
+        'He', 'She', 'It', 'They', 'We', 'You', 'His', 'Her', 'Their', 'Our', 'My', 'Your',
+        'This', 'That', 'These', 'Those', 'There', 'Here', 'Where', 'Who', 'What', 'Which', 'Why', 'How',
+        'Yes', 'No', 'Not', 'Well', 'Oh', 'Ah', 'Huh', 'Hmm', 'Hey', 'Okay', 'Ok', 'Sure', 'Yeah',
+        'Chapter', 'Chapters', 'Part', 'Volume', 'Prologue', 'Epilogue', 'Author', 'Note', 'Notes',
+        'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday',
+        'January', 'February', 'March', 'April', 'June', 'July', 'August', 'September', 'October', 'November', 'December',
+        'English', 'Spanish', 'Chinese', 'Japanese', 'Korean', 'American', 'God', 'Lord', 'Sir', 'Mr', 'Mrs', 'Ms', 'Dr',
+        'El', 'La', 'Los', 'Las', 'Un', 'Una', 'Pero', 'Porque', 'Como', 'Cuando', 'Donde', 'Capítulo'
+    ]);
+
+    /**
+     * Scans chapters and auto-detects frequent proper names (character names, places,
+     * hero aliases) by looking for capitalized words/bigrams occurring mid-sentence.
+     */
+    function extractProperNames(chapters, maxNames = 25) {
+        if (!Array.isArray(chapters) || chapters.length === 0) return [];
+        const sampleChapters = chapters.slice(0, 30);
+        const counts = new Map();
+
+        // Match capitalized 1-2 word tokens (including hyphenated like Spider-Man) that appear
+        // AFTER a lowercase word or comma (mid-sentence) to avoid sentence-start false positives.
+        const midSentenceRx = /(?:[a-z,;:])\s+([A-Z][a-zA-Z'-]{1,20}(?:\s+[A-Z][a-zA-Z'-]{1,20})?)/g;
+
+        for (const ch of sampleChapters) {
+            const txt = String(ch?.text || '');
+            let m;
+            while ((m = midSentenceRx.exec(txt)) !== null) {
+                const candidate = m[1].replace(/['’]s$/i, '').trim();
+                if (candidate.length < 2) continue;
+                const parts = candidate.split(/\s+/);
+                if (parts.every(p => NAME_STOPWORDS.has(p))) continue;
+                if (parts.length === 2 && (NAME_STOPWORDS.has(parts[0]) || NAME_STOPWORDS.has(parts[1]))) {
+                    // Keep the non-stopword half if valid
+                    const keep = NAME_STOPWORDS.has(parts[0]) ? parts[1] : parts[0];
+                    if (keep.length >= 2 && !NAME_STOPWORDS.has(keep)) {
+                        counts.set(keep, (counts.get(keep) || 0) + 1);
+                    }
+                    continue;
+                }
+                counts.set(candidate, (counts.get(candidate) || 0) + 1);
+            }
+        }
+
+        const minFreq = sampleChapters.length <= 3 ? 2 : 3;
+        return Array.from(counts.entries())
+            .filter(([, c]) => c >= minFreq)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, maxNames)
+            .map(([name]) => name);
+    }
+
+    /**
+     * Parses glossary text (one entry per line: "Peter" or "Ancient One = La Anciana").
+     * Sorted longest-first so multi-word terms shield before single-word substrings.
+     */
+    function parseGlossary(rawText) {
+        const entries = [];
+        const seen = new Set();
+        for (const line of String(rawText || '').split(/\r?\n/)) {
+            const trimmed = line.trim();
+            if (!trimmed || trimmed.startsWith('#')) continue;
+            const eqIdx = trimmed.indexOf('=');
+            const source = (eqIdx >= 0 ? trimmed.slice(0, eqIdx) : trimmed).trim();
+            const target = (eqIdx >= 0 ? trimmed.slice(eqIdx + 1) : source).trim();
+            if (!source || seen.has(source)) continue;
+            seen.add(source);
+            entries.push({ source, target: target || source });
+        }
+        return entries.sort((a, b) => b.source.length - a.source.length);
+    }
+
+    /**
+     * Fixes missing spaces after punctuation in poorly-formatted web novel synopses
+     * (e.g., "Spider-Man.Main" -> "Spider-Man. Main") before translation.
+     */
+    function preCleanForTranslation(text) {
+        return String(text || '')
+            .replace(/([a-z0-9\)])\.([A-Z])/g, '$1. $2')
+            .replace(/([a-z0-9])\)([A-Z])/g, '$1) $2');
+    }
+
+    function escapeRegex(str) {
+        return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    /**
+     * Replaces glossary terms with opaque uppercase tokens (ZXQ001, ZXQ002...)
+     * case-sensitively so "May" (name) is shielded while lowercase "may" (verb) is translated.
+     */
+    function shieldTerms(text, glossaryEntries) {
+        let out = preCleanForTranslation(text);
+        if (!Array.isArray(glossaryEntries) || glossaryEntries.length === 0) {
+            return { text: out, tokens: [] };
+        }
+        const tokens = [];
+        for (let i = 0; i < glossaryEntries.length; i++) {
+            const { source, target } = glossaryEntries[i];
+            const rx = new RegExp(`(?<![A-Za-zÀ-ÿ0-9_-])${escapeRegex(source)}(?![A-Za-zÀ-ÿ0-9_-])`, 'g');
+            if (rx.test(out)) {
+                const token = `ZXQ${String(tokens.length + 1).padStart(3, '0')}`;
+                out = out.replace(rx, token);
+                tokens.push({ token, target });
+            }
+        }
+        return { text: out, tokens };
+    }
+
+    /**
+     * Restores opaque tokens back to their target glossary terms.
+     */
+    function unshieldTerms(text, tokens) {
+        let out = String(text || '');
+        if (!Array.isArray(tokens) || tokens.length === 0) return out;
+        for (const { token, target } of tokens) {
+            out = out.replace(new RegExp(`\\b${token}\\b`, 'gi'), target);
+        }
+        return out;
+    }
+
+    /**
+     * Restores missing Spanish opening question marks (¿) when NMT omits them.
+     */
+    function polishSpanish(text) {
+        return String(text || '').replace(
+            /(?<=^|[.!?\n"'«»—-])(\s*)([^¿¡.!?\n"'«»]+?\?)/g,
+            (match, spaces, question) => {
+                if (question.includes('¿')) return match;
+                return `${spaces}¿${question}`;
+            }
+        );
+    }
+
     return {
         isDynamicId,
         escapeCssIdent,
@@ -507,7 +645,13 @@ const NovelCleaner = (() => {
         isNextControl,
         findNextButton,
         autoDetectPage,
-        contentHash
+        contentHash,
+        extractProperNames,
+        parseGlossary,
+        preCleanForTranslation,
+        shieldTerms,
+        unshieldTerms,
+        polishSpanish
     };
 })();
 

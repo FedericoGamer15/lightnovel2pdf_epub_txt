@@ -1,7 +1,7 @@
 const TRANSLATIONS = {
     es: {
         app_title: "Novel Scraper Pro",
-        version_badge: "v7.1",
+        version_badge: "v7.2",
         btn_autodetect: "Auto-Detectar Página",
         btn_wizard: "Asistente Visual",
         is_new_novel: "Configura esta novela automáticamente o con el asistente visual.",
@@ -97,7 +97,7 @@ const TRANSLATIONS = {
     },
     en: {
         app_title: "Novel Scraper Pro",
-        version_badge: "v7.1",
+        version_badge: "v7.2",
         btn_autodetect: "Auto-Detect Page",
         btn_wizard: "Visual Wizard",
         is_new_novel: "Configure this novel automatically or with the visual wizard.",
@@ -193,7 +193,7 @@ const TRANSLATIONS = {
     },
     pt: {
         app_title: "Novel Scraper Pro",
-        version_badge: "v7.1",
+        version_badge: "v7.2",
         btn_autodetect: "Auto-Detectar Página",
         btn_wizard: "Assistente Visual",
         is_new_novel: "Configure esta novel automaticamente ou com o assistente visual.",

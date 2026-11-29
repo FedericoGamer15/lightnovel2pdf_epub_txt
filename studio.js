@@ -18,6 +18,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const pdfThemeEl = document.getElementById('pdf-theme');
     const pdfSizeEl = document.getElementById('pdf-size');
     const pdfFontEl = document.getElementById('pdf-font');
+    const glossaryEl = document.getElementById('glossary-input');
+    const btnDetectNames = document.getElementById('btn-detect-names');
     const btnRun = document.getElementById('btn-run');
     const btnPause = document.getElementById('btn-pause');
     const btnCancel = document.getElementById('btn-cancel');
@@ -90,7 +92,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     chrome.storage.local.get([
-        'chapters', 'novelTitle', 'novelAuthor', 'novelCover', 'novelSynopsis', 'exportPrefs', 'language'
+        'chapters', 'novelTitle', 'novelAuthor', 'novelCover', 'novelSynopsis', 'exportPrefs', 'language', 'glossaryText'
     ], (data) => {
         bookData = data || {};
         const chapters = Array.isArray(data.chapters) ? data.chapters : [];
@@ -102,6 +104,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (data.novelCover) {
             bookCover.src = data.novelCover;
             bookCover.classList.remove('hidden');
+        }
+
+        if (typeof data.glossaryText === 'string') {
+            glossaryEl.value = data.glossaryText;
         }
 
         rangeStartEl.max = Math.max(1, chapters.length);
@@ -148,11 +154,34 @@ document.addEventListener('DOMContentLoaded', () => {
         isPaused = false;
     }
 
-    async function translateOne(tr, from, to, text) {
+    let glossarySaveTimer = null;
+    glossaryEl.oninput = () => {
+        clearTimeout(glossarySaveTimer);
+        glossarySaveTimer = setTimeout(() => {
+            chrome.storage.local.set({ glossaryText: glossaryEl.value });
+        }, 250);
+    };
+
+    btnDetectNames.onclick = () => {
+        const chapters = Array.isArray(bookData?.chapters) ? bookData.chapters : [];
+        const detected = NovelCleaner.extractProperNames(chapters, 25);
+        if (!detected.length) return;
+        const existingLines = glossaryEl.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        const existingKeys = new Set(existingLines.map(l => l.split('=')[0].trim()));
+        const additions = detected.filter(name => !existingKeys.has(name));
+        glossaryEl.value = [...existingLines, ...additions].join('\n');
+        chrome.storage.local.set({ glossaryText: glossaryEl.value });
+    };
+
+    async function translateOne(tr, from, to, text, glossaryEntries) {
         const clean = String(text || '').trim();
         if (!clean) return '';
-        const res = await tr.translate({ from, to, text: clean, html: false, qualityScores: false });
-        return (res && res.target && res.target.text) ? res.target.text.trim() : clean;
+        const { text: shielded, tokens } = NovelCleaner.shieldTerms(clean, glossaryEntries);
+        const res = await tr.translate({ from, to, text: shielded, html: false, qualityScores: false });
+        let out = (res && res.target && res.target.text) ? res.target.text.trim() : shielded;
+        out = NovelCleaner.unshieldTerms(out, tokens);
+        if (to === 'es') out = NovelCleaner.polishSpanish(out);
+        return out;
     }
 
     btnRun.onclick = async () => {
@@ -189,13 +218,16 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             if (pair !== 'original') {
                 const tr = getTranslator();
+                const glossaryEntries = NovelCleaner.parseGlossary(glossaryEl.value);
                 progressTitle.textContent = `Cargando modelo Bergamot (${fromLang.toUpperCase()} -> ${toLang.toUpperCase()})...`;
-                logMain.textContent = 'Descargando modelo cuantizado (~17 MB solo la primera vez) e iniciando workers WASM...';
+                logMain.textContent = glossaryEntries.length
+                    ? `Descargando/cargando modelo (~17 MB) con ${glossaryEntries.length} términos protegidos...`
+                    : 'Descargando/cargando modelo (~17 MB solo la primera vez) e iniciando workers WASM...';
 
                 // Warm up & translate title + synopsis
                 const [trTitle, trSynopsis] = await Promise.all([
-                    translateOne(tr, fromLang, toLang, bookData.novelTitle || ''),
-                    translateOne(tr, fromLang, toLang, bookData.novelSynopsis || '')
+                    translateOne(tr, fromLang, toLang, bookData.novelTitle || '', glossaryEntries),
+                    translateOne(tr, fromLang, toLang, bookData.novelSynopsis || '', glossaryEntries)
                 ]);
                 if (isCancelled) return;
 
@@ -219,8 +251,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     // Dispatch title + all paragraphs together so Bergamot packs them into fast IntGEMM batches
                     const [newTitle, ...newParas] = await Promise.all([
-                        translateOne(tr, fromLang, toLang, ch.title || ''),
-                        ...paras.map(p => translateOne(tr, fromLang, toLang, p))
+                        translateOne(tr, fromLang, toLang, ch.title || '', glossaryEntries),
+                        ...paras.map(p => translateOne(tr, fromLang, toLang, p, glossaryEntries))
                     ]);
                     if (isCancelled) return;
 
