@@ -288,7 +288,7 @@
                 <h3>${getTrans('cover_preview_title')}</h3>
                 ${previewHtml}
                 <div class="nsp-cover-modal-btns">
-                    ${base64 ? `<button id="nsp-cover-ok" style="background:#2563eb !important; border-color:#2563eb !important; color:#fff !important;">${getTrans('cover_btn_confirm')}</button>` : ''}
+                    ${base64 ? `<button id="nsp-cover-ok" style="background:#e63b2e !important; border-color:#e63b2e !important; color:#fff !important;">${getTrans('cover_btn_confirm')}</button>` : ''}
                     <button id="nsp-cover-upload-alt">${getTrans('wiz_btn_upload')}</button>
                     <button id="nsp-cover-retry" style="color:#f87171 !important;">${getTrans('cover_btn_retry')}</button>
                 </div>
