@@ -139,18 +139,33 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    async function releaseTranslator() {
+        if (translator) {
+            const tr = translator;
+            translator = null;
+            activeWorkers = 0;
+            try { await tr.delete(); } catch (_) {}
+        }
+    }
+
+    window.addEventListener('beforeunload', () => {
+        if (translator) {
+            try { translator.delete(); } catch (_) {}
+            translator = null;
+            activeWorkers = 0;
+        }
+    });
+
     async function getTranslator(workerCount) {
         const count = Math.min(30, Math.max(1, Number(workerCount) || 1));
         if (translator && activeWorkers === count) return translator;
-        if (translator) {
-            try { await translator.delete(); } catch (_) {}
-            translator = null;
-        }
+        await releaseTranslator();
         activeWorkers = count;
         translator = new BatchTranslator({
             workers: count,
-            batchSize: 16,
-            cacheSize: 20000,
+            batchSize: 8,
+            cacheSize: 0,
+            workspace: 32,
             useNativeIntGemm: false,
             registryUrl: 'https://bergamot.s3.amazonaws.com/models/index.json'
         });
@@ -203,10 +218,7 @@ document.addEventListener('DOMContentLoaded', () => {
         isCancelled = true;
         isPaused = false;
         stopElapsedClock();
-        if (translator) {
-            try { await translator.delete(); } catch (_) {}
-            translator = null;
-        }
+        await releaseTranslator();
         resetControls();
         progressTitle.textContent = 'Cancelado';
         logMain.textContent = 'Proceso cancelado por el usuario.';
@@ -357,6 +369,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 };
 
                 await Promise.all(Array.from({ length: Math.min(parallelCount, total) }, () => runChapterWorker()));
+                // Free all WASM worker memory immediately before PDF/EPUB packaging
+                await releaseTranslator();
                 if (isCancelled) return;
 
                 exportPayload = {
@@ -407,6 +421,7 @@ document.addEventListener('DOMContentLoaded', () => {
             logMain.textContent = `${t('studio_downloaded')} ${filename} (${totalElapsed})`;
         } catch (err) {
             stopElapsedClock();
+            await releaseTranslator();
             console.error('Studio error:', err);
             progressTitle.textContent = 'Error';
             logMain.textContent = `${err.message || err}`;
