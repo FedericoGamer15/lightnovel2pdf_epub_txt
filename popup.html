@@ -413,6 +413,28 @@
         .cover-status { font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
         .cover-actions { display: flex; gap: 6px; }
         .btn-mini { padding: 5px 8px; font-size: 11px; border-radius: 4px; }
+        .chapters-toolbar {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 6px;
+            padding-right: 12px;
+        }
+        .btn-clear-chapters {
+            width: auto;
+            padding: 2px 8px;
+            font-size: 11px;
+            font-weight: 700;
+            background: var(--surface);
+            border: 1px solid var(--border-soft);
+            border-radius: 4px;
+            color: var(--accent);
+            cursor: pointer;
+        }
+        .btn-clear-chapters:hover {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #ffffff;
+        }
 
         .footer-row {
             display: flex;
@@ -640,6 +662,9 @@
         <!-- Chapter Manager -->
         <details id="details-chapters" class="hidden">
             <summary><span data-i18n="section_chapters">Capítulos Guardados</span></summary>
+            <div class="chapters-toolbar">
+                <button type="button" id="btn-clear-chapters" class="btn-clear-chapters" title="Borrar todos los capítulos">✕</button>
+            </div>
             <div id="chapter-list" class="chapter-list"></div>
         </details>
 

@@ -45,6 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const metaSynopsis = document.getElementById('meta-synopsis');
     const detailsChapters = document.getElementById('details-chapters');
     const chapterListEl = document.getElementById('chapter-list');
+    const btnClearChapters = document.getElementById('btn-clear-chapters');
     const btnClear = document.getElementById('btn-clear');
     const statusText = document.getElementById('status-text');
 
@@ -87,6 +88,7 @@ document.addEventListener('DOMContentLoaded', () => {
         metaTitle.placeholder = t('placeholder_title');
         metaAuthor.placeholder = t('placeholder_author');
         metaSynopsis.placeholder = t('placeholder_synopsis');
+        if (btnClearChapters) btnClearChapters.title = t('tip_clear_chapters');
         updateExportButtonLabel();
         updateUI();
     }
@@ -521,6 +523,20 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     };
+
+    if (btnClearChapters) {
+        btnClearChapters.onclick = () => {
+            if (!confirm(t('confirm_clear_chapters'))) return;
+            chrome.storage.local.set({
+                chapters: [],
+                scrapedUrls: [],
+                scrapedHashes: []
+            }, () => {
+                setStatus(t('status_ready'));
+                updateUI();
+            });
+        };
+    }
 
     btnClear.onclick = () => {
         if (!confirm(t('confirm_clear'))) return;
