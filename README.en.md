@@ -1,10 +1,10 @@
-[Español](README.md) · [English](README.en.md) · [Português](README.pt.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Italiano](README.it.md)
+﻿[EspaÃ±ol](README.md) Â· [English](README.en.md) Â· [PortuguÃªs](README.pt.md) Â· [FranÃ§ais](README.fr.md) Â· [Deutsch](README.de.md) Â· [Italiano](README.it.md)
 
-# Novel Scraper Pro — PDF, EPUB & Offline AI Translator
+# Novel Scraper Pro â€” PDF, EPUB & Offline AI Translator
 
-![Version](https://img.shields.io/badge/version-7.5.0-e63b2e.svg) ![Manifest](https://img.shields.io/badge/manifest-v3-141413.svg) ![License](https://img.shields.io/badge/license-MIT-52524e.svg) [![Ko-fi](https://img.shields.io/badge/Support%20on-Ko--fi-e63b2e.svg)](https://ko-fi.com/federicogamer15)
+![Version](https://img.shields.io/badge/version-7.5.0-e63b2e.svg) ![Manifest](https://img.shields.io/badge/manifest-v3-141413.svg) ![License](https://img.shields.io/badge/license-MIT-52524e.svg) 
 
-**Novel Scraper Pro** is a Chrome, Brave, and Edge extension that scrapes, cleans, **translates 100% offline**, and compiles web novels, light novels, and fanfiction into **PDF**, **EPUB 3.0** (Kindle, Kobo, Moon+ Reader, Apple Books), and **TXT** — completely locally in your browser with zero external servers or API keys.
+**Novel Scraper Pro** is a Chrome, Brave, and Edge extension that scrapes, cleans, **translates 100% offline**, and compiles web novels, light novels, and fanfiction into **PDF**, **EPUB 3.0** (Kindle, Kobo, Moon+ Reader, Apple Books), and **TXT** â€” completely locally in your browser with zero external servers or API keys.
 
 ## Key Features
 
@@ -25,11 +25,13 @@
 
 ## Add Your Native Language
 
-Want to translate the UI into your language? You only need to add one block to **`locales.js`** — the extension auto-detects new languages automatically. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Want to translate the UI into your language? You only need to add one block to **`locales.js`** â€” the extension auto-detects new languages automatically. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Support the Project
 
-If this extension helps you enjoy your favorite web novels offline, consider supporting development on [Ko-fi](https://ko-fi.com/federicogamer15).
+If this extension helps you enjoy your favorite web novels offline, consider supporting development on [Ko-fi](https://ko-fi.com/E7D12BJECT).
+
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/E7D12BJECT)
 
 ## License
 
