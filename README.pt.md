@@ -8,7 +8,10 @@
 
 ## Recursos Principais
 
-- **Motor Duplo (Turbo Fetch + Navegador):** baixa centenas de capítulos em segundo plano sem recarregar a aba, com fallback automático para sites com Cloudflare/SPA.
+- **Motor Triplo de Captura (Turbo Índice + Turbo Fetch + Navegador):**
+  1. **Turbo Índice (Paralelo — Principal):** detecta a lista de capítulos na capa/índice (inverte ordem decrescente automaticamente) e baixa `2x–6x` capítulos em paralelo com backoff adaptativo anti-Cloudflare (`500` caps em ~1,5 min).
+  2. **Turbo Fetch:** download sequencial em segundo plano sem recarregar a aba.
+  3. **Navegador (Anti-bloqueio):** fallback automático para sites SPA ou com Cloudflare rígido.
 - **Estúdio de Tradução Neural 100% Offline:** traduz novels inteiras no seu navegador (`EN <-> ES / PT / FR / DE / IT`) sem chaves de API nem limites `429`, com seletor opcional de **Potência** (`1` a `30` instâncias em paralelo com estimativa de RAM).
 - **Motor de Tradução Híbrido (Local padrão + Nuvem opcional):** traduza 100% offline no navegador (padrão) ou escolha **Nuvem: Hugging Face Space**, **Nuvem: Modal.com** ou **Nuvem Dupla (HF + Modal em paralelo com failover)** com servidores comunitários pré-configurados (ou sua própria URL) sem gastar RAM do navegador.
 - **Glossário / Proteção de Nomes:** detecta nomes próprios automaticamente e aceita regras `Origem = Destino`.
