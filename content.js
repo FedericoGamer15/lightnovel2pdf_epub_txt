@@ -160,10 +160,17 @@
         clearHoverHighlights();
     }
 
-    // Cancel wizard on Escape key
+    // Cancel wizard or cover modal on Escape key
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && document.getElementById('scraper-wizard-bar')) {
-            stopWizard();
+        if (e.key === 'Escape') {
+            const coverModal = document.getElementById('nsp-cover-modal');
+            if (coverModal) {
+                coverModal.remove();
+                return;
+            }
+            if (document.getElementById('scraper-wizard-bar')) {
+                stopWizard();
+            }
         }
     });
 
@@ -296,7 +303,8 @@
         `;
         document.documentElement.appendChild(modal);
 
-        modal.addEventListener('click', (ev) => ev.stopPropagation(), true);
+        // Use bubble phase (false) so clicks reach the modal buttons before stopping propagation
+        modal.addEventListener('click', (ev) => ev.stopPropagation(), false);
 
         const okBtn = document.getElementById('nsp-cover-ok');
         if (okBtn) {
@@ -327,16 +335,148 @@
     }
 
     // =========================================================================
-    // 3. SMART AUTO-DETECT
+    // 3. SMART AUTO-DETECT & TOC (INDEX) DETECTOR
     // =========================================================================
+    function extractFirstNumber(str) {
+        const m = String(str || '').match(/\d+(?:\.\d+)?/);
+        return m ? parseFloat(m[0]) : null;
+    }
+
+    function detectTocLinks(doc) {
+        const baseOrigin = window.location.origin;
+        const pageUrl = window.location.href.split('#')[0].replace(/\/+$/, '');
+        const badPathRe = /\/(login|register|signup|signin|account|profile|user|author|tag|tags|genre|genres|category|search|privacy|terms|contact|about|comment|comments|bookmark|library|ranking|filter|page\/\d+)\b/i;
+        const chapterHintRe = /(cap[ií]tulo|chapter|\bch\.?\s*\d+|\bep\.?\s*\d+|episodio|parte\s*\d+)/i;
+        const chapterUrlRe = /(chapter|cap|ch[-_/]?\d+|ep[-_/]?\d+|\d+\/?$)/i;
+
+        const explicitSelectors = [
+            '#list-chapter a[href]',
+            '.list-chapter a[href]',
+            '.chapter-list a[href]',
+            '.wp-manga-chapter a[href]',
+            '.chapters-list a[href]',
+            '#chapters a[href]',
+            '.chapter-items a[href]',
+            '.eplister a[href]',
+            '.clstyle a[href]',
+            'ul.main a[href]'
+        ];
+
+        const candidateGroups = [];
+
+        // 1. Check well-known chapter-list containers first
+        for (const sel of explicitSelectors) {
+            const found = Array.from(doc.querySelectorAll(sel));
+            if (found.length >= 3) {
+                candidateGroups.push({ links: found, bonus: 30 });
+            }
+        }
+
+        // 2. Generic structural grouping by nearest list/container parent
+        const parentMap = new Map();
+        doc.querySelectorAll('a[href]').forEach(a => {
+            if (a.closest('nav, header, footer, aside, .pagination, .pager, .breadcrumb, .comments')) return;
+            const rawHref = (a.getAttribute('href') || '').trim();
+            if (!rawHref || rawHref.startsWith('#') || rawHref.startsWith('javascript:')) return;
+            const resolved = NovelCleaner.resolveUrl(rawHref, window.location.href);
+            if (!resolved) return;
+            let parsed;
+            try { parsed = new URL(resolved); } catch (_) { return; }
+            if (parsed.origin !== baseOrigin) return;
+            const cleanUrl = `${parsed.origin}${parsed.pathname}${parsed.search}`.replace(/\/+$/, '');
+            if (cleanUrl === pageUrl || badPathRe.test(parsed.pathname)) return;
+
+            const container = a.closest('ul, ol, table, section, .tab-pane, .tab-content, [class*="chapter"], [id*="chapter"]') || a.parentElement?.parentElement;
+            if (!container) return;
+            if (!parentMap.has(container)) parentMap.set(container, []);
+            parentMap.get(container).push(a);
+        });
+
+        for (const links of parentMap.values()) {
+            if (links.length >= 3) {
+                candidateGroups.push({ links, bonus: 0 });
+            }
+        }
+
+        let best = null;
+        let bestScore = 0;
+
+        for (const group of candidateGroups) {
+            const seen = new Set();
+            const items = [];
+            let chapterMatches = 0;
+            let urlMatches = 0;
+
+            for (const a of group.links) {
+                const rawHref = (a.getAttribute('href') || '').trim();
+                if (!rawHref || rawHref.startsWith('#') || rawHref.startsWith('javascript:')) continue;
+                const resolved = NovelCleaner.resolveUrl(rawHref, window.location.href);
+                if (!resolved) continue;
+                let parsed;
+                try { parsed = new URL(resolved); } catch (_) { continue; }
+                if (parsed.origin !== baseOrigin) continue;
+                const cleanUrl = `${parsed.origin}${parsed.pathname}${parsed.search}`.replace(/\/+$/, '');
+                if (cleanUrl === pageUrl || badPathRe.test(parsed.pathname) || seen.has(cleanUrl)) continue;
+
+                const title = NovelCleaner.normalizeWhitespace(a.innerText || a.textContent || a.getAttribute('title') || '');
+                if (!title || title.length > 160) continue;
+
+                seen.add(cleanUrl);
+                if (chapterHintRe.test(title)) chapterMatches++;
+                if (chapterUrlRe.test(parsed.pathname)) urlMatches++;
+                items.push({ url: resolved, title });
+            }
+
+            if (items.length < 3) continue;
+            const ratioText = chapterMatches / items.length;
+            const ratioUrl = urlMatches / items.length;
+            if (ratioText < 0.35 && ratioUrl < 0.5 && group.bonus === 0) continue;
+
+            const score = items.length + (ratioText * 50) + (ratioUrl * 30) + group.bonus;
+            if (score > bestScore) {
+                bestScore = score;
+                best = items;
+            }
+        }
+
+        if (!best || best.length < 3) {
+            return { links: [], reversed: false, count: 0 };
+        }
+
+        // Detect descending order (e.g. Ch 500 -> Ch 1) and normalize to ascending (1 -> 500)
+        let reversed = false;
+        const firstNum = extractFirstNumber(best[0].title) ?? extractFirstNumber(best[0].url);
+        const lastNum = extractFirstNumber(best[best.length - 1].title) ?? extractFirstNumber(best[best.length - 1].url);
+        if (firstNum !== null && lastNum !== null && firstNum > lastNum) {
+            best = best.slice().reverse();
+            reversed = true;
+        }
+
+        return { links: best, reversed, count: best.length };
+    }
+
     async function runAutoDetect() {
         const detected = NovelCleaner.autoDetectPage(document);
+        const toc = detectTocLinks(document);
         const res = await storageGet(['selectors', 'siteProfiles', 'novelTitle', 'novelAuthor', 'novelSynopsis', 'novelCover']);
         const host = window.location.hostname;
 
         // Merge with existing site profile if available
         const existingProfile = res.siteProfiles?.[host]?.selectors || {};
-        const mergedSelectors = { ...existingProfile, ...detected.selectors };
+        let mergedSelectors = { ...existingProfile, ...detected.selectors };
+
+        // If we are on a TOC/cover page and content selector is missing, peek Chapter 1 to auto-detect it
+        if (toc.count >= 3 && !mergedSelectors.content) {
+            try {
+                const resp = await fetch(toc.links[0].url, { credentials: 'same-origin' });
+                if (resp.ok) {
+                    const html = await resp.text();
+                    const chDoc = new DOMParser().parseFromString(html, 'text/html');
+                    const chDet = NovelCleaner.autoDetectPage(chDoc);
+                    mergedSelectors = { ...mergedSelectors, ...chDet.selectors };
+                }
+            } catch (_) {}
+        }
 
         let coverBase64 = res.novelCover || '';
         if (!coverBase64 && detected.coverUrl) {
@@ -345,26 +485,32 @@
             } catch (_) {}
         }
 
-        const hasCore = Boolean(mergedSelectors.content && mergedSelectors.nextBtn);
+        const hasCore = Boolean(mergedSelectors.content && (mergedSelectors.nextBtn || toc.count >= 3));
         const profiles = res.siteProfiles || {};
         if (hasCore) {
             profiles[host] = { selectors: mergedSelectors, updatedAt: Date.now() };
         }
 
-        await storageSet({
+        const saveObj = {
             selectors: mergedSelectors,
             siteProfiles: profiles,
             novelTitle: res.novelTitle || detected.novelTitle || '',
             novelAuthor: res.novelAuthor || detected.novelAuthor || '',
             novelSynopsis: res.novelSynopsis || detected.novelSynopsis || '',
             novelCover: coverBase64
-        });
+        };
+        if (toc.count >= 3) {
+            saveObj.tocLinks = toc.links;
+        }
+        await storageSet(saveObj);
 
         return {
             ok: hasCore,
-            partial: !hasCore && Boolean(mergedSelectors.content || mergedSelectors.nextBtn),
+            partial: !hasCore && Boolean(mergedSelectors.content || mergedSelectors.nextBtn || toc.count >= 3),
             selectors: mergedSelectors,
-            novelTitle: res.novelTitle || detected.novelTitle || ''
+            novelTitle: res.novelTitle || detected.novelTitle || '',
+            tocCount: toc.count,
+            tocReversed: toc.reversed
         };
     }
 
@@ -387,7 +533,7 @@
         p.innerHTML = `
             <div class="nsp-hud-header">
                 <span class="nsp-hud-count">${countLabel}</span>
-                <span class="nsp-hud-mode">${mode === 'turbo' ? 'TURBO' : 'NAV'}</span>
+                <span class="nsp-hud-mode">${mode === 'toc' ? 'TOC' : (mode === 'turbo' ? 'TURBO' : 'NAV')}</span>
             </div>
             ${chapterLabel ? `<div class="nsp-hud-chapter"></div>` : ''}
             <div class="nsp-hud-eta"></div>
@@ -774,6 +920,230 @@
     }
 
     // =========================================================================
+    // 7B. ENGINE C: TURBO TOC PARALLEL SCRAPER (Adaptive Cloudflare Backoff)
+    // =========================================================================
+    async function runTocParallelScraper() {
+        if (turboActive) return;
+        turboActive = true;
+
+        const state = await storageGet([
+            'isScraping', 'isPaused', 'selectors', 'chapters', 'scrapedUrls', 'scrapedHashes',
+            'totalChaptersTarget', 'startTime', 'startChapterCount', 'delayMs', 'tocLinks', 'tocConcurrency'
+        ]);
+        if (!state.isScraping) {
+            turboActive = false;
+            return;
+        }
+
+        let tocLinks = Array.isArray(state.tocLinks) ? state.tocLinks : [];
+        if (tocLinks.length < 3) {
+            const liveToc = detectTocLinks(document);
+            if (liveToc.count >= 3) {
+                tocLinks = liveToc.links;
+                await storageSet({ tocLinks });
+            }
+        }
+        if (tocLinks.length === 0) {
+            turboActive = false;
+            await storageSet({ isScraping: false, isPaused: false });
+            removeStatusPanel();
+            alert(getTrans('status_toc_missing'));
+            return;
+        }
+
+        let selectors = state.selectors || {};
+        if (!selectors.content) {
+            try {
+                const resp = await fetch(tocLinks[0].url, { credentials: 'same-origin' });
+                if (resp.ok) {
+                    const html = await resp.text();
+                    const chDoc = new DOMParser().parseFromString(html, 'text/html');
+                    const chDet = NovelCleaner.autoDetectPage(chDoc);
+                    selectors = { ...selectors, ...chDet.selectors };
+                    await storageSet({ selectors });
+                }
+            } catch (_) {}
+        }
+        if (!selectors.content) {
+            turboActive = false;
+            await storageSet({ isScraping: false, isPaused: false });
+            removeStatusPanel();
+            alert(getTrans('status_autodetect_fail'));
+            return;
+        }
+
+        const existingChapters = Array.isArray(state.chapters) ? state.chapters.slice() : [];
+        const scrapedUrls = new Set(Array.isArray(state.scrapedUrls) ? state.scrapedUrls : []);
+        const scrapedHashes = new Set(Array.isArray(state.scrapedHashes) ? state.scrapedHashes : []);
+        const target = state.totalChaptersTarget || 0;
+        const delayMs = Math.max(50, Number(state.delayMs) || 200);
+        const maxConcurrency = Math.max(1, Math.min(6, Number(state.tocConcurrency) || 3));
+        const startTime = state.startTime || Date.now();
+        const startChapterCount = state.startChapterCount || existingChapters.length;
+
+        let pending = tocLinks.filter(item => !scrapedUrls.has(item.url));
+        if (target > 0) {
+            const remainingNeeded = Math.max(0, target - existingChapters.length);
+            pending = pending.slice(0, remainingNeeded);
+        }
+        if (pending.length === 0) {
+            turboActive = false;
+            await storageSet({ isScraping: false, isPaused: false });
+            removeStatusPanel();
+            alert(`${getTrans('status_done')} (${existingChapters.length} ${getTrans('hud_caps')})`);
+            return;
+        }
+
+        const effectiveTarget = target > 0 ? target : (existingChapters.length + pending.length);
+        const slotResults = new Array(pending.length).fill(null);
+        let nextIdx = 0;
+        let completedNew = 0;
+        let backoffUntil = 0;
+        let rateLimitHits = 0;
+        let lastFlushCount = 0;
+
+        async function flushOrderedChapters() {
+            const merged = existingChapters.slice();
+            const mergedUrls = new Set(scrapedUrls);
+            const mergedHashes = new Set(scrapedHashes);
+            for (let k = 0; k < slotResults.length; k++) {
+                const item = slotResults[k];
+                if (!item) continue;
+                if (mergedUrls.has(item.url) || mergedHashes.has(item.hash)) continue;
+                merged.push({
+                    title: item.title,
+                    text: item.text,
+                    paragraphs: item.paragraphs,
+                    wordCount: item.wordCount,
+                    url: item.url
+                });
+                mergedUrls.add(item.url);
+                mergedHashes.add(item.hash);
+            }
+            await storageSet({
+                chapters: merged,
+                scrapedUrls: Array.from(mergedUrls),
+                scrapedHashes: Array.from(mergedHashes)
+            });
+            return merged.length;
+        }
+
+        showStatusPanel({
+            count: existingChapters.length,
+            target: effectiveTarget,
+            mode: 'toc',
+            subtext: `TOC ${maxConcurrency}x`,
+            isPaused: false
+        });
+
+        const workerFn = async (workerId) => {
+            while (turboActive) {
+                const ctrl = await storageGet(['isScraping', 'isPaused']);
+                if (!ctrl.isScraping) {
+                    turboActive = false;
+                    return;
+                }
+                while (ctrl.isPaused && turboActive) {
+                    showStatusPanel({
+                        count: existingChapters.length + completedNew,
+                        target: effectiveTarget,
+                        mode: 'toc',
+                        subtext: getTrans('status_paused'),
+                        isPaused: true
+                    });
+                    await sleep(400);
+                    const recheck = await storageGet(['isScraping', 'isPaused']);
+                    if (!recheck.isScraping) {
+                        turboActive = false;
+                        return;
+                    }
+                    ctrl.isPaused = recheck.isPaused;
+                }
+
+                // Adaptive backoff: if site hit 429/503, pause and throttle to 1 worker temporarily
+                const now = Date.now();
+                if (now < backoffUntil) {
+                    await sleep(backoffUntil - now);
+                }
+                if (rateLimitHits >= 2 && workerId > 0) {
+                    await sleep(800);
+                }
+
+                const idx = nextIdx++;
+                if (idx >= pending.length) return;
+                const entry = pending[idx];
+
+                let extracted = null;
+                for (let attempt = 0; attempt < 3 && turboActive; attempt++) {
+                    try {
+                        const resp = await fetch(entry.url, { credentials: 'same-origin' });
+                        if (resp.status === 429 || resp.status === 503) {
+                            rateLimitHits++;
+                            const waitMs = Math.min(12000, 2500 * Math.pow(2, attempt));
+                            backoffUntil = Math.max(backoffUntil, Date.now() + waitMs);
+                            showStatusPanel({
+                                count: existingChapters.length + completedNew,
+                                target: effectiveTarget,
+                                mode: 'toc',
+                                chapterLabel: entry.title,
+                                subtext: `HTTP ${resp.status} · ${Math.round(waitMs / 1000)}s...`,
+                                isPaused: false
+                            });
+                            await sleep(waitMs);
+                            continue;
+                        }
+                        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                        const html = await resp.text();
+                        const chDoc = new DOMParser().parseFromString(html, 'text/html');
+                        extracted = extractChapterFromDoc(chDoc, selectors, resp.url || entry.url);
+                        if (extracted) {
+                            if (!extracted.title && entry.title) extracted.title = entry.title;
+                            if (rateLimitHits > 0) rateLimitHits = Math.max(0, rateLimitHits - 1);
+                            break;
+                        }
+                    } catch (_) {
+                        if (attempt < 2) await sleep(1500);
+                    }
+                }
+
+                if (extracted) {
+                    slotResults[idx] = extracted;
+                    completedNew++;
+                    const totalNow = existingChapters.length + completedNew;
+                    if (completedNew - lastFlushCount >= 5) {
+                        lastFlushCount = completedNew;
+                        await flushOrderedChapters();
+                    }
+                    const eta = computeEta(totalNow, effectiveTarget, startTime, startChapterCount);
+                    showStatusPanel({
+                        count: totalNow,
+                        target: effectiveTarget,
+                        mode: 'toc',
+                        chapterLabel: extracted.title || entry.title || '',
+                        etaText: `${eta} · ${rateLimitHits >= 2 ? '1x' : maxConcurrency + 'x'}`,
+                        isPaused: false
+                    });
+                }
+
+                if (delayMs > 0) await sleep(delayMs);
+            }
+        };
+
+        await Promise.all(
+            Array.from({ length: Math.min(maxConcurrency, pending.length) }, (_, idx) => workerFn(idx))
+        );
+
+        const finalCount = await flushOrderedChapters();
+        const wasActive = turboActive;
+        turboActive = false;
+        await storageSet({ isScraping: false, isPaused: false });
+        removeStatusPanel();
+        if (wasActive) {
+            alert(`${getTrans('status_done')} (${finalCount} ${getTrans('hud_caps')})`);
+        }
+    }
+
+    // =========================================================================
     // 8. MESSAGE LISTENER
     // =========================================================================
     chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
@@ -799,7 +1169,9 @@
 
         if (msg.action === 'startScraping') {
             const engine = msg.engine || 'turbo';
-            if (engine === 'turbo') {
+            if (engine === 'toc') {
+                runTocParallelScraper();
+            } else if (engine === 'turbo') {
                 runTurboScraper();
             } else {
                 runBrowserNavScraper();

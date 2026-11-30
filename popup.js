@@ -16,6 +16,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const wordsCountEl = document.getElementById('words-count');
     const engineSelect = document.getElementById('engine-select');
     const delayInput = document.getElementById('delay-input');
+    const tocOptionsRow = document.getElementById('toc-options-row');
+    const tocConcurrency = document.getElementById('toc-concurrency');
+    const tocCountDisplay = document.getElementById('toc-count-display');
     const inputTotal = document.getElementById('total-chapters-input');
     const btnStart = document.getElementById('btn-start');
     const btnPause = document.getElementById('btn-pause');
@@ -185,15 +188,18 @@ document.addEventListener('DOMContentLoaded', () => {
         chrome.storage.local.get([
             'isScraping', 'isPaused', 'chapters', 'selectors', 'totalChaptersTarget',
             'engine', 'delayMs', 'novelTitle', 'novelAuthor', 'novelSynopsis', 'novelCover',
-            'exportPrefs'
+            'exportPrefs', 'tocLinks', 'tocConcurrency'
         ], (data) => {
             const chapters = Array.isArray(data.chapters) ? data.chapters : [];
+            const tocLinks = Array.isArray(data.tocLinks) ? data.tocLinks : [];
             const count = chapters.length;
             const totalWords = chapters.reduce((acc, c) => acc + (c.wordCount || NovelCleaner.countWords(c.text || '')), 0);
-            const hasConfig = Boolean(data.selectors && data.selectors.content && data.selectors.nextBtn);
+            const hasConfig = Boolean(data.selectors && data.selectors.content && (data.selectors.nextBtn || tocLinks.length >= 3));
 
             chaptersCountEl.textContent = count;
             wordsCountEl.textContent = formatWordCount(totalWords);
+            if (tocCountDisplay) tocCountDisplay.value = `${tocLinks.length} ${t('hud_caps').toLowerCase()}`;
+            if (data.tocConcurrency && tocConcurrency) tocConcurrency.value = String(data.tocConcurrency);
 
             // Cover preview state
             if (data.novelCover) {
@@ -211,7 +217,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             if (data.totalChaptersTarget !== undefined) inputTotal.value = data.totalChaptersTarget || '';
-            if (data.engine) engineSelect.value = data.engine;
+            if (data.engine) {
+                engineSelect.value = data.engine;
+            } else {
+                engineSelect.value = tocLinks.length >= 3 ? 'toc' : 'turbo';
+            }
+            if (tocOptionsRow) tocOptionsRow.classList.toggle('hidden', engineSelect.value !== 'toc');
             if (data.delayMs) delayInput.value = data.delayMs;
 
             if (document.activeElement !== metaTitle) metaTitle.value = data.novelTitle || '';
@@ -271,6 +282,17 @@ document.addEventListener('DOMContentLoaded', () => {
         applyTranslations(langSelect.value);
     };
 
+    engineSelect.onchange = () => {
+        if (tocOptionsRow) tocOptionsRow.classList.toggle('hidden', engineSelect.value !== 'toc');
+        chrome.storage.local.set({ engine: engineSelect.value });
+    };
+
+    if (tocConcurrency) {
+        tocConcurrency.onchange = () => {
+            chrome.storage.local.set({ tocConcurrency: parseInt(tocConcurrency.value, 10) || 3 });
+        };
+    }
+
     btnAutoDetect.onclick = async () => {
         btnAutoDetect.disabled = true;
         const res = await sendToActiveTab({ action: 'autoDetect', lang: currentLang });
@@ -281,7 +303,17 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         if (res.ok) {
-            setStatus(t('status_autodetect_ok'), 'ok');
+            if (res.tocCount >= 3) {
+                setStatus(`${t('status_toc_detected')} (${res.tocCount} ${t('hud_caps').toLowerCase()})`, 'ok');
+                engineSelect.value = 'toc';
+                chrome.storage.local.set({ engine: 'toc' });
+            } else {
+                setStatus(t('status_autodetect_ok'), 'ok');
+                if (engineSelect.value === 'toc') {
+                    engineSelect.value = 'turbo';
+                    chrome.storage.local.set({ engine: 'turbo' });
+                }
+            }
             profilePill.classList.remove('hidden');
         } else if (res.partial) {
             setStatus(t('status_autodetect_partial'), 'err');
@@ -304,6 +336,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const total = Math.max(0, parseInt(inputTotal.value, 10) || 0);
         const engine = engineSelect.value || 'turbo';
         const delayMs = Math.max(100, parseInt(delayInput.value, 10) || 250);
+        const concurrency = tocConcurrency ? (parseInt(tocConcurrency.value, 10) || 3) : 3;
         const currentCount = parseInt(chaptersCountEl.textContent, 10) || 0;
 
         chrome.storage.local.set({
@@ -311,6 +344,7 @@ document.addEventListener('DOMContentLoaded', () => {
             isPaused: false,
             engine,
             delayMs,
+            tocConcurrency: concurrency,
             totalChaptersTarget: total,
             startTime: Date.now(),
             startChapterCount: currentCount
