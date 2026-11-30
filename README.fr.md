@@ -2,7 +2,7 @@
 
 # Novel Scraper Pro — PDF, EPUB & Traducteur Hors-Ligne
 
-![Version](https://img.shields.io/badge/version-7.5.0-e63b2e.svg) ![Manifest](https://img.shields.io/badge/manifest-v3-141413.svg) ![License](https://img.shields.io/badge/license-MIT-52524e.svg) 
+[![Version](https://img.shields.io/github/v/release/FedericoGamer15/lightnovel2pdf_epub_txt?label=version&color=e63b2e)](https://github.com/FedericoGamer15/lightnovel2pdf_epub_txt/releases/latest) ![Manifest](https://img.shields.io/badge/manifest-v3-141413.svg) ![License](https://img.shields.io/badge/license-MIT-52524e.svg) 
 
 **Novel Scraper Pro** est une extension Chrome, Brave et Edge permettant d'extraire, nettoyer, **traduire 100% hors-ligne** et compiler des web novels, light novels et fanfictions en **PDF**, **EPUB 3.0** (Kindle, Kobo, Apple Books) et **TXT**, entièrement dans votre navigateur sans serveur externe ni clé API.
 

@@ -2,7 +2,7 @@
 
 # Novel Scraper Pro — PDF, EPUB & Tradutor Offline
 
-![Version](https://img.shields.io/badge/version-7.5.0-e63b2e.svg) ![Manifest](https://img.shields.io/badge/manifest-v3-141413.svg) ![License](https://img.shields.io/badge/license-MIT-52524e.svg) 
+[![Version](https://img.shields.io/github/v/release/FedericoGamer15/lightnovel2pdf_epub_txt?label=version&color=e63b2e)](https://github.com/FedericoGamer15/lightnovel2pdf_epub_txt/releases/latest) ![Manifest](https://img.shields.io/badge/manifest-v3-141413.svg) ![License](https://img.shields.io/badge/license-MIT-52524e.svg) 
 
 **Novel Scraper Pro** é uma extensão para Chrome, Brave e Edge que captura, limpa, **traduz 100% offline** e compila web novels, light novels e fanfics em **PDF**, **EPUB 3.0** (Kindle, Kobo, Moon+ Reader, Apple Books) e **TXT**, tudo localmente no navegador sem servidores externos ou API keys.
 
