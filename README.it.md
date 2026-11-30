@@ -10,6 +10,7 @@
 
 - **Doppio Motore (Turbo Fetch + Navigazione):** scarica centinaia di capitoli in background con fallback automatico per siti Cloudflare/SPA.
 - **Studio di Traduzione Neurale Offline:** traduce interi romanzi in locale (`EN <-> IT / ES / PT / FR / DE`) senza limiti `429` né API key, con selettore opzionale di **Potenza** (`1` a `30` worker paralleli con stima RAM).
+- **Motore di Traduzione Ibrido (Locale predefinito + Cloud opzionale):** traduci 100% offline nel browser (predefinito) oppure scegli **Cloud: Hugging Face Space**, **Cloud: Modal.com** o **Dual Cloud (HF + Modal in parallelo con failover)** con endpoint comunitari preconfigurati (o il tuo URL) usando 0 MB di RAM nel browser.
 - **Glossario / Protezione Nomi:** rileva automaticamente i nomi propri e supporta regole `Origine = Destinazione`.
 - **Esportazione Multi-Formato:** PDF Pro (Chiaro/Scuro/Seppia, A4/Letter/Mobile 6", indice cliccabile), EPUB 3.0 nativo e TXT pulito.
 

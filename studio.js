@@ -18,6 +18,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const rangeStartEl = document.getElementById('range-start');
     const rangeEndEl = document.getElementById('range-end');
     const parallelEl = document.getElementById('parallel-count');
+    const trEngineEl = document.getElementById('tr-engine');
+    const cloudUrlsPanel = document.getElementById('cloud-urls-panel');
+    const hfUrlWrap = document.getElementById('hf-url-wrap');
+    const hfUrlEl = document.getElementById('hf-url');
+    const btnTestHf = document.getElementById('btn-test-hf');
+    const modalUrlWrap = document.getElementById('modal-url-wrap');
+    const modalUrlEl = document.getElementById('modal-url');
+    const btnTestModal = document.getElementById('btn-test-modal');
     const pdfSettingsEl = document.getElementById('pdf-settings');
     const pdfThemeEl = document.getElementById('pdf-theme');
     const pdfSizeEl = document.getElementById('pdf-size');
@@ -41,7 +49,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let translator = null;
     let activeWorkers = 0;
     let isPaused = false;
-    let isCancelled = false;
+    let activeJobId = 0;
+    let activeAbortController = null;
     let elapsedTimer = null;
     let jobStartTime = 0;
 
@@ -176,8 +185,92 @@ document.addEventListener('DOMContentLoaded', () => {
         pdfSettingsEl.classList.toggle('hidden', formatEl.value !== 'pdf');
     };
 
+    function syncCloudInputsVisibility() {
+        const mode = trEngineEl.value;
+        const showHf = mode === 'hf' || mode === 'both';
+        const showModal = mode === 'modal' || mode === 'both';
+        cloudUrlsPanel.classList.toggle('hidden', !showHf && !showModal);
+        hfUrlWrap.classList.toggle('hidden', !showHf);
+        modalUrlWrap.classList.toggle('hidden', !showModal);
+        cloudUrlsPanel.style.gridTemplateColumns = (showHf && showModal) ? '1fr 1fr' : '1fr';
+    }
+
+    trEngineEl.onchange = syncCloudInputsVisibility;
+
+    let hfSaveTimer = null;
+    hfUrlEl.oninput = () => {
+        clearTimeout(hfSaveTimer);
+        hfSaveTimer = setTimeout(() => {
+            chrome.storage.local.set({ hfSpaceUrl: hfUrlEl.value.trim() });
+        }, 250);
+    };
+
+    let modalSaveTimer = null;
+    modalUrlEl.oninput = () => {
+        clearTimeout(modalSaveTimer);
+        modalSaveTimer = setTimeout(() => {
+            chrome.storage.local.set({ modalTranslatorUrl: modalUrlEl.value.trim() });
+        }, 250);
+    };
+
+    function normalizeCloudUrl(raw) {
+        let clean = String(raw || '').trim().replace(/\/+$/, '');
+        if (!clean) return '';
+        // Auto-convert "https://huggingface.co/spaces/user/space" or "user/space" -> "https://user-space.hf.space"
+        const hfPage = clean.match(/^https?:\/\/(?:www\.)?huggingface\.co\/spaces\/([^/\s]+)\/([^/\s]+)/i);
+        if (hfPage) {
+            return `https://${hfPage[1].toLowerCase()}-${hfPage[2].toLowerCase().replace(/[^a-z0-9-]/g, '-')}.hf.space`;
+        }
+        const shortPair = clean.match(/^([a-z0-9_-]+)\/([a-z0-9_.-]+)$/i);
+        if (shortPair) {
+            return `https://${shortPair[1].toLowerCase()}-${shortPair[2].toLowerCase().replace(/[^a-z0-9-]/g, '-')}.hf.space`;
+        }
+        if (!/^https?:\/\//i.test(clean)) return `https://${clean}`;
+        return clean;
+    }
+
+    function cloudEndpoints(baseUrl) {
+        const isHfSpace = /\.hf\.space$/i.test(baseUrl);
+        return {
+            health: isHfSpace ? `${baseUrl}/gradio_api/nsp_health` : `${baseUrl}/health`,
+            translate: isHfSpace ? `${baseUrl}/gradio_api/nsp_translate` : `${baseUrl}/translate`
+        };
+    }
+
+    async function testCloudEndpoint(inputEl, btnEl, storageKey) {
+        const base = normalizeCloudUrl(inputEl.value);
+        if (!base) {
+            btnEl.textContent = 'URL requerida';
+            return;
+        }
+        inputEl.value = base;
+        chrome.storage.local.set({ [storageKey]: base });
+        btnEl.disabled = true;
+        btnEl.textContent = '...';
+        try {
+            const ep = cloudEndpoints(base);
+            const resp = await fetch(ep.health, { method: 'GET', cache: 'no-store' });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const data = await resp.json();
+            btnEl.textContent = data?.ok ? `OK (${data.workers || 1}x)` : 'OK';
+        } catch (err) {
+            btnEl.textContent = 'Error';
+            console.warn('[Cloud Test]', err);
+        } finally {
+            btnEl.disabled = false;
+        }
+    }
+
+    btnTestHf.onclick = () => testCloudEndpoint(hfUrlEl, btnTestHf, 'hfSpaceUrl');
+    btnTestModal.onclick = () => testCloudEndpoint(modalUrlEl, btnTestModal, 'modalTranslatorUrl');
+
+    const DEFAULT_HF_URL = 'https://srfrederick37-bergamot-space.hf.space';
+    const DEFAULT_MODAL_URL = 'https://federicogamer15--novel-scraper-cloud-api.us-east.modal.run';
+
     chrome.storage.local.get([
-        'chapters', 'novelTitle', 'novelAuthor', 'novelCover', 'novelSynopsis', 'exportPrefs', 'language', 'glossaryText'
+        'chapters', 'novelTitle', 'novelAuthor', 'novelCover', 'novelSynopsis',
+        'exportPrefs', 'language', 'glossaryText',
+        'cloudTranslatorUrl', 'hfSpaceUrl', 'modalTranslatorUrl'
     ], (data) => {
         bookData = data || {};
         const chapters = Array.isArray(data.chapters) ? data.chapters : [];
@@ -190,6 +283,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (typeof data.glossaryText === 'string') {
             glossaryEl.value = data.glossaryText;
         }
+
+        const savedHf = (data.hfSpaceUrl || data.cloudTranslatorUrl || '').trim();
+        hfUrlEl.value = savedHf || DEFAULT_HF_URL;
+        const savedModal = (typeof data.modalTranslatorUrl === 'string' ? data.modalTranslatorUrl.trim() : '');
+        modalUrlEl.value = savedModal || DEFAULT_MODAL_URL;
+        syncCloudInputsVisibility();
 
         rangeStartEl.max = Math.max(1, chapters.length);
         rangeEndEl.max = Math.max(1, chapters.length);
@@ -215,14 +314,22 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     btnCancel.onclick = async () => {
-        isCancelled = true;
+        activeJobId++;
         isPaused = false;
+        if (activeAbortController) {
+            try { activeAbortController.abort(); } catch (_) {}
+            activeAbortController = null;
+        }
         stopElapsedClock();
         await releaseTranslator();
         resetControls();
-        progressTitle.textContent = 'Cancelado';
+        progressTitle.textContent = t('studio_cancelled');
         logMain.textContent = 'Proceso cancelado por el usuario.';
+        progressPct.textContent = '0%';
+        progressFill.style.width = '0%';
+        metricElapsed.textContent = '00:00';
         metricEta.textContent = '--:--';
+        metricCaps.textContent = '0 / 0';
     };
 
     function resetControls() {
@@ -266,9 +373,82 @@ document.addEventListener('DOMContentLoaded', () => {
         return out;
     }
 
+    async function translateBatchCloud(baseUrl, from, to, texts, glossaryEntries, jobId, signal) {
+        const prepared = texts.map(raw => {
+            const clean = String(raw || '').trim();
+            if (!clean) return { empty: true, text: '', tokens: [] };
+            const { text: shielded, tokens } = NovelCleaner.shieldTerms(clean, glossaryEntries);
+            return { empty: false, text: shielded, tokens };
+        });
+
+        const nonEmptyIndices = [];
+        const payloadTexts = [];
+        prepared.forEach((p, idx) => {
+            if (!p.empty) {
+                nonEmptyIndices.push(idx);
+                payloadTexts.push(p.text);
+            }
+        });
+        if (!payloadTexts.length) return texts.map(() => '');
+
+        let lastErr = null;
+        const ep = cloudEndpoints(baseUrl);
+        for (let attempt = 0; attempt < 6; attempt++) {
+            if (jobId !== activeJobId || signal?.aborted) return texts.map(() => '');
+            try {
+                const resp = await fetch(ep.translate, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ from, to, texts: payloadTexts }),
+                    signal
+                });
+                if (jobId !== activeJobId || signal?.aborted) return texts.map(() => '');
+                if (resp.status === 502 || resp.status === 503 || resp.status === 504) {
+                    if (jobId === activeJobId) logMain.textContent = `${t('studio_cloud_waking')} (${attempt + 1}/6)`;
+                    await sleep(8000);
+                    continue;
+                }
+                if (!resp.ok) {
+                    const errTxt = await resp.text().catch(() => '');
+                    throw new Error(`Cloud HTTP ${resp.status}: ${errTxt.slice(0, 120)}`);
+                }
+                const data = await resp.json();
+                const translated = Array.isArray(data.translations) ? data.translations : [];
+                const results = texts.map(() => '');
+                nonEmptyIndices.forEach((origIdx, k) => {
+                    let out = (translated[k] || prepared[origIdx].text).trim();
+                    out = NovelCleaner.unshieldTerms(out, prepared[origIdx].tokens);
+                    if (to === 'es') out = NovelCleaner.polishSpanish(out);
+                    results[origIdx] = out;
+                });
+                return results;
+            } catch (err) {
+                if (jobId !== activeJobId || signal?.aborted || err?.name === 'AbortError') {
+                    return texts.map(() => '');
+                }
+                lastErr = err;
+                if (attempt < 5 && jobId === activeJobId) {
+                    logMain.textContent = `${t('studio_cloud_waking')} (${attempt + 1}/6)`;
+                    await sleep(5000);
+                    continue;
+                }
+            }
+        }
+        throw lastErr || new Error('Cloud translation failed');
+    }
+
     btnRun.onclick = async () => {
         const allChapters = Array.isArray(bookData?.chapters) ? bookData.chapters : [];
         if (!allChapters.length) return;
+
+        // Abort any leftover previous job completely and start a fresh isolated job
+        if (activeAbortController) {
+            try { activeAbortController.abort(); } catch (_) {}
+        }
+        const myJobId = ++activeJobId;
+        const myAbort = new AbortController();
+        activeAbortController = myAbort;
+        const isStale = () => myJobId !== activeJobId || myAbort.signal.aborted;
 
         const startIdx = Math.max(1, Math.min(allChapters.length, parseInt(rangeStartEl.value, 10) || 1)) - 1;
         const endIdx = Math.max(startIdx + 1, Math.min(allChapters.length, parseInt(rangeEndEl.value, 10) || allChapters.length));
@@ -278,7 +458,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const format = formatEl.value;
         const [fromLang, toLang] = pair === 'original' ? ['original', 'original'] : pair.split('-');
 
-        isCancelled = false;
         isPaused = false;
         btnRun.disabled = true;
         btnPause.classList.remove('hidden');
@@ -298,37 +477,98 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
             if (pair !== 'original') {
+                const engineMode = trEngineEl.value || 'local';
+                const isCloud = engineMode === 'hf' || engineMode === 'modal' || engineMode === 'both';
+                const cloudUrls = [];
+                if (engineMode === 'hf' || engineMode === 'both') {
+                    const u = normalizeCloudUrl(hfUrlEl.value);
+                    if (u) {
+                        hfUrlEl.value = u;
+                        chrome.storage.local.set({ hfSpaceUrl: u });
+                        cloudUrls.push(u);
+                    }
+                }
+                if (engineMode === 'modal' || engineMode === 'both') {
+                    const u = normalizeCloudUrl(modalUrlEl.value);
+                    if (u) {
+                        modalUrlEl.value = u;
+                        chrome.storage.local.set({ modalTranslatorUrl: u });
+                        cloudUrls.push(u);
+                    }
+                }
+                if (isCloud && cloudUrls.length === 0) {
+                    throw new Error(t('studio_cloud_missing'));
+                }
+                if (engineMode === 'both' && cloudUrls.length < 2) {
+                    throw new Error(t('studio_cloud_missing'));
+                }
+
+                let rrCounter = 0;
+                async function translateViaCloudPool(texts, glossaryEntries) {
+                    const startPos = rrCounter++ % cloudUrls.length;
+                    let lastErr = null;
+                    for (let offset = 0; offset < cloudUrls.length; offset++) {
+                        if (isStale()) return texts.map(() => '');
+                        const targetUrl = cloudUrls[(startPos + offset) % cloudUrls.length];
+                        try {
+                            return await translateBatchCloud(targetUrl, fromLang, toLang, texts, glossaryEntries, myJobId, myAbort.signal);
+                        } catch (err) {
+                            if (isStale()) return texts.map(() => '');
+                            lastErr = err;
+                            if (offset + 1 < cloudUrls.length) {
+                                console.warn(`[Dual Cloud] Failover from ${targetUrl}:`, err);
+                            }
+                        }
+                    }
+                    throw lastErr;
+                }
+
                 const parallelCount = Math.min(30, Math.max(1, parseInt(parallelEl.value, 10) || 1));
-                const tr = await getTranslator(parallelCount);
+                const tr = !isCloud ? await getTranslator(parallelCount) : null;
+                if (isStale()) return;
+
                 const userGlossary = NovelCleaner.parseGlossary(glossaryEl.value);
                 const userSources = new Set(userGlossary.map(g => g.source));
                 const builtinExtra = (fromLang === 'en' && toLang === 'es')
                     ? NovelCleaner.BUILTIN_WEB_NOVEL_ES.filter(g => !userSources.has(g.source))
                     : [];
                 const glossaryEntries = [...userGlossary, ...builtinExtra].sort((a, b) => b.source.length - a.source.length);
-                progressTitle.textContent = `${t('studio_loading_model')} (${fromLang.toUpperCase()} -> ${toLang.toUpperCase()} · ${parallelCount}x)`;
-                logMain.textContent = t('studio_loading_model');
+                const cloudTag = engineMode === 'both' ? 'HF+MODAL' : (engineMode === 'modal' ? 'MODAL' : 'HF');
+                const modeLabel = isCloud ? `${cloudTag} · ${parallelCount}x` : `${parallelCount}x`;
+                progressTitle.textContent = `${t('studio_loading_model')} (${fromLang.toUpperCase()} -> ${toLang.toUpperCase()} · ${modeLabel})`;
+                logMain.textContent = isCloud ? t('studio_cloud_waking') : t('studio_loading_model');
 
                 // Warm up & translate title + synopsis
-                const [trTitle, trSynopsis] = await Promise.all([
-                    translateOne(tr, fromLang, toLang, bookData.novelTitle || '', glossaryEntries),
-                    translateOne(tr, fromLang, toLang, bookData.novelSynopsis || '', glossaryEntries)
-                ]);
-                if (isCancelled) return;
+                let trTitle = '';
+                let trSynopsis = '';
+                if (isCloud) {
+                    const [tTitle, tSyn] = await translateViaCloudPool(
+                        [bookData.novelTitle || '', bookData.novelSynopsis || ''],
+                        glossaryEntries
+                    );
+                    trTitle = tTitle;
+                    trSynopsis = tSyn;
+                } else {
+                    [trTitle, trSynopsis] = await Promise.all([
+                        translateOne(tr, fromLang, toLang, bookData.novelTitle || '', glossaryEntries),
+                        translateOne(tr, fromLang, toLang, bookData.novelSynopsis || '', glossaryEntries)
+                    ]);
+                }
+                if (isStale()) return;
 
                 const translationStart = Date.now();
                 const total = selectedChapters.length;
                 const translatedChapters = new Array(total);
                 let nextIdx = 0;
                 let completed = 0;
-                progressTitle.textContent = `${t('studio_translating')} (${fromLang.toUpperCase()} -> ${toLang.toUpperCase()} · ${parallelCount}x)`;
+                progressTitle.textContent = `${t('studio_translating')} (${fromLang.toUpperCase()} -> ${toLang.toUpperCase()} · ${modeLabel})`;
 
                 const runChapterWorker = async () => {
                     while (true) {
-                        while (isPaused && !isCancelled) {
+                        while (isPaused && !isStale()) {
                             await sleep(250);
                         }
-                        if (isCancelled) return;
+                        if (isStale()) return;
 
                         const i = nextIdx++;
                         if (i >= total) return;
@@ -338,13 +578,25 @@ document.addEventListener('DOMContentLoaded', () => {
                             ? ch.paragraphs
                             : String(ch.text || '').split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
 
-                        logMain.textContent = `${t('studio_translating_cap')} ${i + 1} / ${total}: ${ch.title || (t('chapter_default') + ' ' + (startIdx + i + 1))}`;
+                        if (!isStale()) {
+                            logMain.textContent = `${t('studio_translating_cap')} ${i + 1} / ${total}: ${ch.title || (t('chapter_default') + ' ' + (startIdx + i + 1))}`;
+                        }
 
-                        const [newTitle, ...newParas] = await Promise.all([
-                            translateOne(tr, fromLang, toLang, ch.title || '', glossaryEntries),
-                            ...paras.map(p => translateOne(tr, fromLang, toLang, p, glossaryEntries))
-                        ]);
-                        if (isCancelled) return;
+                        let newTitle = '';
+                        let newParas = [];
+                        if (isCloud) {
+                            const out = await translateViaCloudPool(
+                                [ch.title || '', ...paras],
+                                glossaryEntries
+                            );
+                            [newTitle, ...newParas] = out;
+                        } else {
+                            [newTitle, ...newParas] = await Promise.all([
+                                translateOne(tr, fromLang, toLang, ch.title || '', glossaryEntries),
+                                ...paras.map(p => translateOne(tr, fromLang, toLang, p, glossaryEntries))
+                            ]);
+                        }
+                        if (isStale()) return;
 
                         const cleanParas = newParas.filter(Boolean);
                         const text = cleanParas.join('\n\n');
@@ -361,17 +613,20 @@ document.addEventListener('DOMContentLoaded', () => {
                         const elapsedMs = Date.now() - translationStart;
                         const etaSec = completed < total ? Math.max(1, Math.round(((total - completed) * (elapsedMs / completed)) / 1000)) : 0;
 
-                        progressPct.textContent = `${pct}%`;
-                        progressFill.style.width = `${Math.max(2, Math.round(pct * 0.9))}%`;
-                        metricCaps.textContent = `${completed} / ${total}`;
-                        metricEta.textContent = formatClock(etaSec);
+                        if (!isStale()) {
+                            progressPct.textContent = `${pct}%`;
+                            progressFill.style.width = `${Math.max(2, Math.round(pct * 0.9))}%`;
+                            metricCaps.textContent = `${completed} / ${total}`;
+                            metricEta.textContent = formatClock(etaSec);
+                        }
                     }
                 };
 
                 await Promise.all(Array.from({ length: Math.min(parallelCount, total) }, () => runChapterWorker()));
+                if (isStale()) return;
                 // Free all WASM worker memory immediately before PDF/EPUB packaging
                 await releaseTranslator();
-                if (isCancelled) return;
+                if (isStale()) return;
 
                 exportPayload = {
                     ...bookData,
@@ -381,7 +636,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 };
             }
 
-            if (isCancelled) return;
+            if (isStale()) return;
 
             progressTitle.textContent = `${t('studio_packaging')} (${format.toUpperCase()})`;
             logMain.textContent = t('studio_packaging');
@@ -405,12 +660,14 @@ document.addEventListener('DOMContentLoaded', () => {
                         fontSize: (bookData.exportPrefs && bookData.exportPrefs.fontSize) || 11
                     },
                     (pct) => {
-                        progressFill.style.width = `${90 + Math.round(pct * 0.1)}%`;
+                        if (!isStale()) progressFill.style.width = `${90 + Math.round(pct * 0.1)}%`;
                     }
                 );
+                if (isStale()) return;
                 doc.save(filename);
             }
 
+            if (isStale()) return;
             stopElapsedClock();
             const totalElapsed = formatClock((Date.now() - jobStartTime) / 1000);
             metricElapsed.textContent = totalElapsed;
@@ -420,13 +677,17 @@ document.addEventListener('DOMContentLoaded', () => {
             progressTitle.textContent = t('studio_done');
             logMain.textContent = `${t('studio_downloaded')} ${filename} (${totalElapsed})`;
         } catch (err) {
+            if (isStale()) return;
             stopElapsedClock();
             await releaseTranslator();
             console.error('Studio error:', err);
             progressTitle.textContent = 'Error';
             logMain.textContent = `${err.message || err}`;
         } finally {
-            resetControls();
+            if (myJobId === activeJobId) {
+                activeAbortController = null;
+                resetControls();
+            }
         }
     };
 });

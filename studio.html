@@ -465,6 +465,33 @@
                         </div>
                     </div>
 
+                    <div class="field">
+                        <label for="tr-engine" data-i18n="studio_lbl_engine">Motor de traducción</label>
+                        <select id="tr-engine">
+                            <option value="local" selected data-i18n="studio_engine_local">Local (Offline · Navegador)</option>
+                            <option value="hf" data-i18n="studio_engine_hf">Nube: Hugging Face Space</option>
+                            <option value="modal" data-i18n="studio_engine_modal">Nube: Modal.com</option>
+                            <option value="both" data-i18n="studio_engine_both">Nube Dual (Hugging Face + Modal)</option>
+                        </select>
+                    </div>
+
+                    <div id="cloud-urls-panel" class="grid-2 field hidden">
+                        <div id="hf-url-wrap" class="hidden">
+                            <div class="label-row">
+                                <label for="hf-url" data-i18n="studio_lbl_hf_url">URL Hugging Face Space</label>
+                                <button type="button" id="btn-test-hf" class="btn-inline" data-i18n="studio_btn_test_cloud">Probar conexión</button>
+                            </div>
+                            <input type="url" id="hf-url" placeholder="https://usuario-space.hf.space">
+                        </div>
+                        <div id="modal-url-wrap" class="hidden">
+                            <div class="label-row">
+                                <label for="modal-url" data-i18n="studio_lbl_modal_url">URL Modal.com</label>
+                                <button type="button" id="btn-test-modal" class="btn-inline" data-i18n="studio_btn_test_cloud">Probar conexión</button>
+                            </div>
+                            <input type="url" id="modal-url" placeholder="https://usuario--novel-scraper-cloud-api.modal.run">
+                        </div>
+                    </div>
+
                     <div id="pdf-settings" class="grid-3 field">
                         <div>
                             <label for="pdf-theme" data-i18n="lbl_theme">Tema PDF</label>
