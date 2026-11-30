@@ -8,7 +8,10 @@
 
 ## Key Features
 
-- **Dual Engine (Turbo Fetch + Browser Nav):** Downloads hundreds of chapters in the background without reloading tabs, automatically falling back to Browser Nav on Cloudflare/SPA sites.
+- **Triple Scraping Engine (Turbo Index + Turbo Fetch + Browser Nav):**
+  1. **Turbo Index (Parallel — Primary):** auto-detects the chapter list from the novel cover/TOC page and downloads `2x–6x` chapters in parallel with adaptive anti-Cloudflare backoff (`500` chapters in ~1.5 min).
+  2. **Turbo Fetch:** sequential background download without reloading the tab.
+  3. **Browser Nav (Anti-block):** automatic fallback for strict Cloudflare/SPA websites.
 - **100% Offline Neural Translation Studio:** Translates entire novels locally (`EN <-> ES / PT / FR / DE / IT`) with zero API keys, zero `429` limits, chapter range selection, pause/resume, live elapsed timer, and an optional **Power** selector (`1` to `30` parallel local workers with estimated RAM usage to speed up long novels).
 - **Hybrid Translation Engine (Local default + Optional Cloud):** translate 100% offline in your browser (default) or switch to **Cloud: Hugging Face Space**, **Cloud: Modal.com**, or **Dual Cloud (HF + Modal in parallel with automatic failover)** using preconfigured community endpoints (or your own URL) with 0 MB browser RAM.
 - **Glossary / Name Shield:** Auto-detects character names (`Peter`, `May`, `Ancient One`, etc.) and supports `Source = Target` rules for consistent translations.

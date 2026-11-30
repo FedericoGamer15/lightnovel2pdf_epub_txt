@@ -928,12 +928,13 @@
 
         const state = await storageGet([
             'isScraping', 'isPaused', 'selectors', 'chapters', 'scrapedUrls', 'scrapedHashes',
-            'totalChaptersTarget', 'startTime', 'startChapterCount', 'delayMs', 'tocLinks', 'tocConcurrency'
+            'totalChaptersTarget', 'startTime', 'startChapterCount', 'delayMs', 'tocLinks', 'tocConcurrency', 'novelTitle'
         ]);
         if (!state.isScraping) {
             turboActive = false;
             return;
         }
+        const normNovelTitle = NovelCleaner.normalizeWhitespace(state.novelTitle || '').toLowerCase();
 
         let tocLinks = Array.isArray(state.tocLinks) ? state.tocLinks : [];
         if (tocLinks.length < 3) {
@@ -1097,7 +1098,17 @@
                         const chDoc = new DOMParser().parseFromString(html, 'text/html');
                         extracted = extractChapterFromDoc(chDoc, selectors, resp.url || entry.url);
                         if (extracted) {
-                            if (!extracted.title && entry.title) extracted.title = entry.title;
+                            const normExTitle = NovelCleaner.normalizeWhitespace(extracted.title || '').toLowerCase();
+                            const normEntryTitle = NovelCleaner.normalizeWhitespace(entry.title || '');
+                            const isGenericNovelTitle = Boolean(
+                                normNovelTitle && normExTitle &&
+                                (normExTitle === normNovelTitle || normExTitle.startsWith(normNovelTitle) && normExTitle.length <= normNovelTitle.length + 6)
+                            );
+                            const exHasNum = /\d/.test(normExTitle);
+                            const entryHasNum = /\d/.test(normEntryTitle);
+                            if (normEntryTitle && (!normExTitle || isGenericNovelTitle || (!exHasNum && entryHasNum))) {
+                                extracted.title = normEntryTitle;
+                            }
                             if (rateLimitHits > 0) rateLimitHits = Math.max(0, rateLimitHits - 1);
                             break;
                         }

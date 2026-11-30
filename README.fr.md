@@ -8,7 +8,10 @@
 
 ## Fonctionnalités
 
-- **Double Moteur (Turbo Fetch + Navigateur) :** télécharge des centaines de chapitres en arrière-plan avec bascule automatique pour les sites Cloudflare/SPA.
+- **Triple Moteur de Capture (Turbo Index + Turbo Fetch + Navigateur) :**
+  1. **Turbo Index (Parallèle — Principal) :** détecte la liste des chapitres depuis la page sommaire et télécharge `2x–6x` chapitres en parallèle avec backoff adaptatif anti-Cloudflare (`500` chapitres en ~1,5 min).
+  2. **Turbo Fetch :** téléchargement séquentiel en arrière-plan sans recharger l’onglet.
+  3. **Navigateur (Anti-blocage) :** repli automatique sur les sites SPA ou Cloudflare stricts.
 - **Studio de Traduction Neuronale Hors-Ligne :** traduit vos romans localement (`EN <-> FR / ES / PT / DE / IT`) sans limite `429` ni clé API, avec un sélecteur optionnel de **Puissance** (`1` à `30` workers parallèles avec estimation RAM).
 - **Moteur de traduction hybride (Local par défaut + Cloud optionnel) :** traduisez 100 % hors ligne dans votre navigateur (par défaut) ou passez sur **Cloud : Hugging Face Space**, **Cloud : Modal.com** ou **Double Cloud (HF + Modal en parallèle avec bascule automatique)** via des serveurs communautaires préconfigurés (ou votre propre URL) sans consommer de RAM locale.
 - **Glossaire / Protection des Noms :** détecte automatiquement les noms propres et prend en charge les règles `Source = Cible`.

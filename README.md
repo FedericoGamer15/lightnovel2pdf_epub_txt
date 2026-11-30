@@ -8,7 +8,10 @@
 
 ## Características Principales
 
-- **Motor Dual (Turbo Fetch + Navegador):** descarga cientos de capítulos en segundo plano sin recargar la pestaña, con fallback automático al modo Navegador en sitios con Cloudflare/SPA.
+- **Triple Motor de Captura (Turbo Índice + Turbo Fetch + Navegador):**
+  1. **Turbo Índice (Paralelo — Principal):** detecta la lista de capítulos desde la portada/índice y descarga `2x–6x` capítulos en paralelo con frenado adaptativo anti-Cloudflare (`500` caps en ~1.5 min).
+  2. **Turbo Fetch:** descarga secuencial en segundo plano sin recargar la pestaña.
+  3. **Navegador (Anti-bloqueo):** fallback automático para sitios SPA o con protección Cloudflare estricta.
 - **Traductor Neuronal 100% Offline (Estudio):** traduce novelas completas en tu navegador (`EN <-> ES / PT / FR / DE / IT`) sin API keys ni límites `429`, con rango de capítulos, pausa, cronómetro en vivo y selector opcional de **Potencia** (`1` a `30` hilos en paralelo con consumo estimado de RAM para acelerar novelas largas).
 - **Motor de Traducción Híbrido (Local por defecto + Nube opcional):** traduce 100% offline en tu navegador (predeterminado) o elige **Nube: Hugging Face Space**, **Nube: Modal.com** o **Nube Dual (HF + Modal en paralelo con failover)** con servidores comunitarios preconfigurados (o pega tu propia URL) para traducir sin usar RAM de tu PC.
 - **Glosario / Escudo de Nombres:** auto-detecta nombres propios (`Peter`, `May`, `Ancient One`, etc.) y permite reglas `Origen = Destino` para mantener coherencia total al traducir.

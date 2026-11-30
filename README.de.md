@@ -8,7 +8,10 @@
 
 ## Hauptfunktionen
 
-- **Dual-Engine (Turbo Fetch + Browser-Navigation):** Lädt hunderte Kapitel im Hintergrund mit automatischem Fallback für Cloudflare/SPA-Seiten.
+- **Triple-Scraping-Engine (Turbo Index + Turbo Fetch + Browser):**
+  1. **Turbo Index (Parallel — Hauptmodus):** erkennt die Kapitelliste auf der Übersichtsseite und lädt `2x–6x` Kapitel parallel mit adaptivem Anti-Cloudflare-Backoff (`500` Kapitel in ~1,5 Min.).
+  2. **Turbo Fetch:** sequenzieller Hintergrund-Download ohne Tab-Reload.
+  3. **Browser (Anti-Block):** automatischer Fallback für strenge Cloudflare-/SPA-Seiten.
 - **100% Offline-Übersetzungsstudio:** Übersetzt ganze Romane lokal (`EN <-> DE / ES / PT / FR / IT`) ohne API-Schlüssel oder `429`-Limits, mit optionalem **Leistungs**-Regler (`1` bis `30` parallele Worker inkl. RAM-Anzeige).
 - **Hybride Übersetzungs-Engine (Lokal Standard + optionale Cloud):** übersetze 100 % offline im Browser (Standard) oder wechsle zu **Cloud: Hugging Face Space**, **Cloud: Modal.com** oder **Dual-Cloud (HF + Modal parallel mit Failover)** über vorkonfigurierte Community-Endpunkte (oder deine eigene URL) ohne Browser-RAM zu belegen.
 - **Glossar / Namensschutz:** Erkennt Eigennamen automatisch und unterstützt `Quelle = Ziel`-Regeln.
