@@ -1,0 +1,36 @@
+name: Release Integrity & VirusTotal Verification
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download release ZIP assets and compute SHA-256
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          mkdir -p dist
+          gh release download "$TAG" -p "*.zip" -D dist
+          cd dist
+          sha256sum *.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release upload "$TAG" SHA256SUMS.txt --clobber
+
+      - name: Optional VirusTotal scan (if VIRUSTOTAL_API_KEY secret is set)
+        if: ${{ secrets.VIRUSTOTAL_API_KEY != '' }}
+        env:
+          VT_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+        run: |
+          for f in dist/*.zip; do
+            curl --fail -sS -X POST "https://www.virustotal.com/api/v3/files" \
+              -H "x-apikey: $VT_API_KEY" \
+              -F "file=@${f}" > /dev/null
+            echo "Submitted $f to VirusTotal"
+          done
