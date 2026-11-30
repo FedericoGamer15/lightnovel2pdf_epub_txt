@@ -10,6 +10,7 @@
 
 - **Motor Duplo (Turbo Fetch + Navegador):** baixa centenas de capítulos em segundo plano sem recarregar a aba, com fallback automático para sites com Cloudflare/SPA.
 - **Estúdio de Tradução Neural 100% Offline:** traduz novels inteiras no seu navegador (`EN <-> ES / PT / FR / DE / IT`) sem chaves de API nem limites `429`, com seletor opcional de **Potência** (`1` a `30` instâncias em paralelo com estimativa de RAM).
+- **Motor de Tradução Híbrido (Local padrão + Nuvem opcional):** traduza 100% offline no navegador (padrão) ou escolha **Nuvem: Hugging Face Space**, **Nuvem: Modal.com** ou **Nuvem Dupla (HF + Modal em paralelo com failover)** com servidores comunitários pré-configurados (ou sua própria URL) sem gastar RAM do navegador.
 - **Glossário / Proteção de Nomes:** detecta nomes próprios automaticamente e aceita regras `Origem = Destino`.
 - **Exportação Multi-Formato:** PDF Pro (Claro/Escuro/Sépia, A4/Carta/Celular 6", índice clicável), EPUB 3.0 nativo e TXT limpo.
 

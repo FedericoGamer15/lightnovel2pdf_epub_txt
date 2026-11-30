@@ -10,6 +10,7 @@
 
 - **Double Moteur (Turbo Fetch + Navigateur) :** télécharge des centaines de chapitres en arrière-plan avec bascule automatique pour les sites Cloudflare/SPA.
 - **Studio de Traduction Neuronale Hors-Ligne :** traduit vos romans localement (`EN <-> FR / ES / PT / DE / IT`) sans limite `429` ni clé API, avec un sélecteur optionnel de **Puissance** (`1` à `30` workers parallèles avec estimation RAM).
+- **Moteur de traduction hybride (Local par défaut + Cloud optionnel) :** traduisez 100 % hors ligne dans votre navigateur (par défaut) ou passez sur **Cloud : Hugging Face Space**, **Cloud : Modal.com** ou **Double Cloud (HF + Modal en parallèle avec bascule automatique)** via des serveurs communautaires préconfigurés (ou votre propre URL) sans consommer de RAM locale.
 - **Glossaire / Protection des Noms :** détecte automatiquement les noms propres et prend en charge les règles `Source = Cible`.
 - **Export Multi-Format :** PDF Pro (Clair/Sombre/Sépia, A4/Lettre/Mobile 6", sommaire cliquable), EPUB 3.0 natif et TXT propre.
 
