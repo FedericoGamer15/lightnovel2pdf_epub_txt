@@ -12,6 +12,8 @@
     let currentLang = 'es';
     let isNavMode = false;
     let turboActive = false;
+    let activeRunId = 0;
+    let activeFetchAbort = null;
     let navScraperTimer = null;
     let spaWatcher = null;
 
@@ -566,7 +568,9 @@
         };
 
         document.getElementById('nsp-hud-stop').onclick = async () => {
+            activeRunId++;
             turboActive = false;
+            if (activeFetchAbort) { try { activeFetchAbort.abort(); } catch (_) {} activeFetchAbort = null; }
             if (navScraperTimer) { clearInterval(navScraperTimer); navScraperTimer = null; }
             if (spaWatcher) { spaWatcher.disconnect(); spaWatcher = null; }
             await storageSet({ isScraping: false, isPaused: false });
@@ -923,15 +927,19 @@
     // 7B. ENGINE C: TURBO TOC PARALLEL SCRAPER (Adaptive Cloudflare Backoff)
     // =========================================================================
     async function runTocParallelScraper() {
-        if (turboActive) return;
+        if (activeFetchAbort) { try { activeFetchAbort.abort(); } catch (_) {} }
+        const myRunId = ++activeRunId;
+        const myAbort = new AbortController();
+        activeFetchAbort = myAbort;
         turboActive = true;
+        const isStale = () => !turboActive || myRunId !== activeRunId || myAbort.signal.aborted;
 
         const state = await storageGet([
             'isScraping', 'isPaused', 'selectors', 'chapters', 'scrapedUrls', 'scrapedHashes',
             'totalChaptersTarget', 'startTime', 'startChapterCount', 'delayMs', 'tocLinks', 'tocConcurrency', 'novelTitle'
         ]);
-        if (!state.isScraping) {
-            turboActive = false;
+        if (!state.isScraping || isStale()) {
+            if (myRunId === activeRunId) turboActive = false;
             return;
         }
         const normNovelTitle = NovelCleaner.normalizeWhitespace(state.novelTitle || '').toLowerCase();
@@ -1038,13 +1046,13 @@
         });
 
         const workerFn = async (workerId) => {
-            while (turboActive) {
+            while (!isStale()) {
                 const ctrl = await storageGet(['isScraping', 'isPaused']);
-                if (!ctrl.isScraping) {
-                    turboActive = false;
+                if (!ctrl.isScraping || isStale()) {
+                    if (myRunId === activeRunId) turboActive = false;
                     return;
                 }
-                while (ctrl.isPaused && turboActive) {
+                while (ctrl.isPaused && !isStale()) {
                     showStatusPanel({
                         count: existingChapters.length + completedNew,
                         target: effectiveTarget,
@@ -1053,9 +1061,10 @@
                         isPaused: true
                     });
                     await sleep(400);
+                    if (isStale()) return;
                     const recheck = await storageGet(['isScraping', 'isPaused']);
-                    if (!recheck.isScraping) {
-                        turboActive = false;
+                    if (!recheck.isScraping || isStale()) {
+                        if (myRunId === activeRunId) turboActive = false;
                         return;
                     }
                     ctrl.isPaused = recheck.isPaused;
@@ -1066,35 +1075,41 @@
                 if (now < backoffUntil) {
                     await sleep(backoffUntil - now);
                 }
+                if (isStale()) return;
                 if (rateLimitHits >= 2 && workerId > 0) {
                     await sleep(800);
                 }
+                if (isStale()) return;
 
                 const idx = nextIdx++;
                 if (idx >= pending.length) return;
                 const entry = pending[idx];
 
                 let extracted = null;
-                for (let attempt = 0; attempt < 3 && turboActive; attempt++) {
+                for (let attempt = 0; attempt < 3 && !isStale(); attempt++) {
                     try {
-                        const resp = await fetch(entry.url, { credentials: 'same-origin' });
+                        const resp = await fetch(entry.url, { credentials: 'same-origin', signal: myAbort.signal });
+                        if (isStale()) return;
                         if (resp.status === 429 || resp.status === 503) {
                             rateLimitHits++;
                             const waitMs = Math.min(12000, 2500 * Math.pow(2, attempt));
                             backoffUntil = Math.max(backoffUntil, Date.now() + waitMs);
-                            showStatusPanel({
-                                count: existingChapters.length + completedNew,
-                                target: effectiveTarget,
-                                mode: 'toc',
-                                chapterLabel: entry.title,
-                                subtext: `HTTP ${resp.status} · ${Math.round(waitMs / 1000)}s...`,
-                                isPaused: false
-                            });
+                            if (!isStale()) {
+                                showStatusPanel({
+                                    count: existingChapters.length + completedNew,
+                                    target: effectiveTarget,
+                                    mode: 'toc',
+                                    chapterLabel: entry.title,
+                                    subtext: `HTTP ${resp.status} · ${Math.round(waitMs / 1000)}s...`,
+                                    isPaused: false
+                                });
+                            }
                             await sleep(waitMs);
                             continue;
                         }
                         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
                         const html = await resp.text();
+                        if (isStale()) return;
                         const chDoc = new DOMParser().parseFromString(html, 'text/html');
                         extracted = extractChapterFromDoc(chDoc, selectors, resp.url || entry.url);
                         if (extracted) {
@@ -1112,31 +1127,35 @@
                             if (rateLimitHits > 0) rateLimitHits = Math.max(0, rateLimitHits - 1);
                             break;
                         }
-                    } catch (_) {
+                    } catch (err) {
+                        if (isStale() || err?.name === 'AbortError') return;
                         if (attempt < 2) await sleep(1500);
                     }
                 }
 
+                if (isStale()) return;
                 if (extracted) {
                     slotResults[idx] = extracted;
                     completedNew++;
                     const totalNow = existingChapters.length + completedNew;
                     if (completedNew - lastFlushCount >= 5) {
                         lastFlushCount = completedNew;
-                        await flushOrderedChapters();
+                        if (!isStale()) await flushOrderedChapters();
                     }
-                    const eta = computeEta(totalNow, effectiveTarget, startTime, startChapterCount);
-                    showStatusPanel({
-                        count: totalNow,
-                        target: effectiveTarget,
-                        mode: 'toc',
-                        chapterLabel: extracted.title || entry.title || '',
-                        etaText: `${eta} · ${rateLimitHits >= 2 ? '1x' : maxConcurrency + 'x'}`,
-                        isPaused: false
-                    });
+                    if (!isStale()) {
+                        const eta = computeEta(totalNow, effectiveTarget, startTime, startChapterCount);
+                        showStatusPanel({
+                            count: totalNow,
+                            target: effectiveTarget,
+                            mode: 'toc',
+                            chapterLabel: extracted.title || entry.title || '',
+                            etaText: `${eta} · ${rateLimitHits >= 2 ? '1x' : maxConcurrency + 'x'}`,
+                            isPaused: false
+                        });
+                    }
                 }
 
-                if (delayMs > 0) await sleep(delayMs);
+                if (delayMs > 0 && !isStale()) await sleep(delayMs);
             }
         };
 
@@ -1144,9 +1163,11 @@
             Array.from({ length: Math.min(maxConcurrency, pending.length) }, (_, idx) => workerFn(idx))
         );
 
+        if (myRunId !== activeRunId) return;
         const finalCount = await flushOrderedChapters();
-        const wasActive = turboActive;
+        const wasActive = !isStale();
         turboActive = false;
+        activeFetchAbort = null;
         await storageSet({ isScraping: false, isPaused: false });
         removeStatusPanel();
         if (wasActive) {
@@ -1192,7 +1213,9 @@
         }
 
         if (msg.action === 'stopScraping') {
+            activeRunId++;
             turboActive = false;
+            if (activeFetchAbort) { try { activeFetchAbort.abort(); } catch (_) {} activeFetchAbort = null; }
             if (navScraperTimer) { clearInterval(navScraperTimer); navScraperTimer = null; }
             removeStatusPanel();
             sendResponse({ ok: true });
