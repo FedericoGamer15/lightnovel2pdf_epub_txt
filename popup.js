@@ -52,13 +52,26 @@ document.addEventListener('DOMContentLoaded', () => {
     let currentLang = 'es';
     let selectedFormat = 'pdf';
     let metaSaveTimer = null;
+    let lastStatusKey = '';
+    let lastStatusSuffix = '';
+    let lastStatusType = '';
 
     function t(key) {
         return (TRANSLATIONS[currentLang] && TRANSLATIONS[currentLang][key]) || key;
     }
 
-    function setStatus(msg, type = '') {
-        statusText.textContent = msg;
+    function setStatus(msgOrKey, type = '', suffix = '') {
+        if (TRANSLATIONS[currentLang] && TRANSLATIONS[currentLang][msgOrKey]) {
+            lastStatusKey = msgOrKey;
+            lastStatusSuffix = suffix;
+            lastStatusType = type;
+            statusText.textContent = t(msgOrKey) + suffix;
+        } else {
+            lastStatusKey = '';
+            lastStatusSuffix = '';
+            lastStatusType = type;
+            statusText.textContent = msgOrKey;
+        }
         statusText.className = type;
     }
 
@@ -89,6 +102,10 @@ document.addEventListener('DOMContentLoaded', () => {
         metaAuthor.placeholder = t('placeholder_author');
         metaSynopsis.placeholder = t('placeholder_synopsis');
         if (btnClearChapters) btnClearChapters.title = t('tip_clear_chapters');
+        if (lastStatusKey) {
+            statusText.textContent = t(lastStatusKey) + lastStatusSuffix;
+            statusText.className = lastStatusType;
+        }
         updateExportButtonLabel();
         updateUI();
     }
@@ -251,7 +268,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 btnStop.classList.remove('hidden');
                 btnPause.textContent = data.isPaused ? t('btn_resume') : t('btn_pause');
                 panelExport.classList.add('hidden');
-                setStatus(data.isPaused ? t('status_paused') : t('status_recording'));
+                setStatus(data.isPaused ? 'status_paused' : 'status_recording');
             } else {
                 btnPause.classList.add('hidden');
                 btnStop.classList.add('hidden');
@@ -269,8 +286,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     panelExport.classList.add('hidden');
                 }
 
-                if (!statusText.textContent) {
-                    setStatus(hasConfig ? t('status_ready') : t('status_setup'));
+                if (!statusText.textContent || lastStatusKey === 'status_ready' || lastStatusKey === 'status_setup') {
+                    setStatus(hasConfig ? 'status_ready' : 'status_setup');
                 }
             }
         });
@@ -301,16 +318,16 @@ document.addEventListener('DOMContentLoaded', () => {
         btnAutoDetect.disabled = false;
 
         if (res.error) {
-            setStatus(t('status_tab_error'), 'err');
+            setStatus('status_tab_error', 'err');
             return;
         }
         if (res.ok) {
             if (res.tocCount >= 3) {
-                setStatus(`${t('status_toc_detected')} (${res.tocCount} ${t('hud_caps').toLowerCase()})`, 'ok');
+                setStatus('status_toc_detected', 'ok', ` (${res.tocCount} ${t('hud_caps').toLowerCase()})`);
                 engineSelect.value = 'toc';
                 chrome.storage.local.set({ engine: 'toc' });
             } else {
-                setStatus(t('status_autodetect_ok'), 'ok');
+                setStatus('status_autodetect_ok', 'ok');
                 if (engineSelect.value === 'toc') {
                     engineSelect.value = 'turbo';
                     chrome.storage.local.set({ engine: 'turbo' });
@@ -318,9 +335,9 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             profilePill.classList.remove('hidden');
         } else if (res.partial) {
-            setStatus(t('status_autodetect_partial'), 'err');
+            setStatus('status_autodetect_partial', 'err');
         } else {
-            setStatus(t('status_autodetect_fail'), 'err');
+            setStatus('status_autodetect_fail', 'err');
         }
         updateUI();
     };
@@ -532,7 +549,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 scrapedUrls: [],
                 scrapedHashes: []
             }, () => {
-                setStatus(t('status_ready'));
+                setStatus('status_ready');
                 updateUI();
             });
         };
@@ -546,7 +563,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     language: res.language || currentLang,
                     siteProfiles: res.siteProfiles || {}
                 }, () => {
-                    setStatus(t('status_setup'));
+                    setStatus('status_setup');
                     updateUI();
                 });
             });
