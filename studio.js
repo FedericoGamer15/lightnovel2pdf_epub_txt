@@ -195,6 +195,15 @@ document.addEventListener('DOMContentLoaded', () => {
         cloudUrlsPanel.style.gridTemplateColumns = (showHf && showModal) ? '1fr 1fr' : '1fr';
     }
 
+    langPairEl.onchange = () => {
+        const pair = langPairEl.value || '';
+        const needsCloud = /(?:^|-)(?:ko|ja|zh)(?:-|$)/.test(pair);
+        if (needsCloud && trEngineEl.value === 'local') {
+            trEngineEl.value = 'hf';
+            syncCloudInputsVisibility();
+        }
+    };
+
     trEngineEl.onchange = syncCloudInputsVisibility;
 
     let hfSaveTimer = null;

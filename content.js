@@ -348,7 +348,7 @@
         const baseOrigin = window.location.origin;
         const pageUrl = window.location.href.split('#')[0].replace(/\/+$/, '');
         const badPathRe = /\/(login|register|signup|signin|account|profile|user|author|tag|tags|genre|genres|category|search|privacy|terms|contact|about|comment|comments|bookmark|library|ranking|filter|page\/\d+)\b/i;
-        const chapterHintRe = /(cap[ií]tulo|chapter|\bch\.?\s*\d+|\bep\.?\s*\d+|episodio|parte\s*\d+)/i;
+        const chapterHintRe = /(cap[ií]tulo|chapter|\bch\.?\s*\d+|\bep\.?\s*\d+|episodio|parte\s*\d+|第\s*\d+\s*[章話回节節]|제?\s*\d+\s*[화장회])/i;
         const chapterUrlRe = /(chapter|cap|ch[-_/]?\d+|ep[-_/]?\d+|\d+\/?$)/i;
 
         const explicitSelectors = [
