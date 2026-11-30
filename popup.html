@@ -259,6 +259,10 @@
             border-color: var(--ink);
             background: var(--surface);
         }
+        .field input[type="range"] {
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
         .field textarea { resize: vertical; min-height: 52px; }
 
         /* Format segmented tabs */
@@ -490,7 +494,7 @@
                 </div>
             </div>
 
-            <div class="btn-row">
+            <div class="btn-row" style="margin-top:12px;">
                 <button id="btn-start" class="btn-start" data-i18n="btn_start">Iniciar Descarga</button>
                 <button id="btn-pause" class="btn-pause hidden" data-i18n="btn_pause">Pausar</button>
                 <button id="btn-stop" class="btn-stop hidden" data-i18n="btn_stop">Detener</button>
@@ -536,13 +540,13 @@
                         </select>
                     </div>
                     <div>
-                        <label for="pdf-fontsize"><span data-i18n="lbl_font_size">Tamaño letra</span> · <strong id="fontsize-val">11</strong>pt</label>
+                        <label for="pdf-fontsize"><span data-i18n="lbl_font_size">Tamaño letra:</span> <strong id="fontsize-val">11</strong>pt</label>
                         <input type="range" id="pdf-fontsize" min="9" max="16" value="11" style="padding:2px 0;">
                     </div>
                 </div>
             </div>
 
-            <button id="btn-export" class="btn-primary" data-i18n="btn_export_pdf">Descargar PDF</button>
+            <button id="btn-export" class="btn-primary" style="margin-top:14px;" data-i18n="btn_export_pdf">Descargar PDF</button>
             <button id="btn-open-studio" class="btn-secondary" style="margin-top:8px;" data-i18n="btn_open_studio">Traducir Offline (Abrir Estudio)</button>
             <div id="export-progress-wrap" class="progress-track hidden">
                 <div id="export-progress-fill" class="progress-fill"></div>
