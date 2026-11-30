@@ -1,15 +1,15 @@
 [Español](README.md) · [English](README.en.md) · [Português](README.pt.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Italiano](README.it.md)
 
-# Novel Scraper Pro — PDF, EPUB & Offline-—Sbersetzer
+# Novel Scraper Pro — PDF, EPUB & Offline-Übersetzer
 
-![Version](https://img.shields.io/badge/version-7.5.0-e63b2e.svg) ![Manifest](https://img.shields.io/badge/manifest-v3-141413.svg) ![License](https://img.shields.io/badge/license-MIT-52524e.svg) 
+![Version](https://img.shields.io/badge/version-7.5.0-e63b2e.svg) ![Manifest](https://img.shields.io/badge/manifest-v3-141413.svg) ![License](https://img.shields.io/badge/license-MIT-52524e.svg)
 
-**Novel Scraper Pro** ist eine Browser-Erweiterung für Chrome, Brave und Edge, um Web-Novels, Light Novels und Fanfictions zu erfassen, zu bereinigen, **100% offline zu übersetzen** und als **PDF**, **EPUB 3.0** (Kindle, Kobo, Apple Books) oder **TXT** zu exportieren — komplett lokal im Browser ohne API-Keys.
+**Novel Scraper Pro** ist eine Browser-Erweiterung für Chrome, Brave und Edge, um Web-Novels, Light Novels und Fanfictions zu erfassen, zu bereinigen, **100% offline zu übersetzen** und als **PDF**, **EPUB 3.0** (Kindle, Kobo, Apple Books) oder **TXT** zu exportieren — komplett lokal im Browser ohne API-Keys.
 
 ## Hauptfunktionen
 
 - **Dual-Engine (Turbo Fetch + Browser-Navigation):** Lädt hunderte Kapitel im Hintergrund mit automatischem Fallback für Cloudflare/SPA-Seiten.
-- **100% Offline-—Sbersetzungsstudio:** —Sbersetzt ganze Romane lokal (`EN <-> DE / ES / PT / FR / IT`) ohne API-Schlüssel oder `429`-Limits.
+- **100% Offline-Übersetzungsstudio:** Übersetzt ganze Romane lokal (`EN <-> DE / ES / PT / FR / IT`) ohne API-Schlüssel oder `429`-Limits.
 - **Glossar / Namensschutz:** Erkennt Eigennamen automatisch und unterstützt `Quelle = Ziel`-Regeln.
 - **Multi-Format-Export:** PDF Pro (Hell/Dunkel/Sepia, A4/Letter/Mobil 6", klickbares Inhaltsverzeichnis), natives EPUB 3.0 und sauberes TXT.
 
@@ -21,7 +21,7 @@
 
 ## Eigene Sprache hinzufügen
 
-Möchtest du deine Muttersprache hinzufügen? Bearbeite einfach **`locales.js`** — siehe [CONTRIBUTING.md](CONTRIBUTING.md).
+Möchtest du deine Muttersprache hinzufügen? Bearbeite einfach **`locales.js`** — siehe [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Projekt unterstützen
 
