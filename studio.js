@@ -17,6 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const formatEl = document.getElementById('export-format');
     const rangeStartEl = document.getElementById('range-start');
     const rangeEndEl = document.getElementById('range-end');
+    const parallelEl = document.getElementById('parallel-count');
     const pdfSettingsEl = document.getElementById('pdf-settings');
     const pdfThemeEl = document.getElementById('pdf-theme');
     const pdfSizeEl = document.getElementById('pdf-size');
@@ -38,6 +39,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let bookData = null;
     let currentLang = 'es';
     let translator = null;
+    let activeWorkers = 0;
     let isPaused = false;
     let isCancelled = false;
     let elapsedTimer = null;
@@ -137,12 +139,16 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function getTranslator() {
-        if (translator) return translator;
-        const cores = navigator.hardwareConcurrency || 4;
-        const workerCount = Math.min(4, Math.max(2, Math.floor(cores / 2)));
+    async function getTranslator(workerCount) {
+        const count = Math.min(5, Math.max(1, Number(workerCount) || 1));
+        if (translator && activeWorkers === count) return translator;
+        if (translator) {
+            try { await translator.delete(); } catch (_) {}
+            translator = null;
+        }
+        activeWorkers = count;
         translator = new BatchTranslator({
-            workers: workerCount,
+            workers: count,
             batchSize: 16,
             cacheSize: 20000,
             useNativeIntGemm: false,
@@ -280,14 +286,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
             if (pair !== 'original') {
-                const tr = getTranslator();
+                const parallelCount = Math.min(5, Math.max(1, parseInt(parallelEl.value, 10) || 1));
+                const tr = await getTranslator(parallelCount);
                 const userGlossary = NovelCleaner.parseGlossary(glossaryEl.value);
                 const userSources = new Set(userGlossary.map(g => g.source));
                 const builtinExtra = (fromLang === 'en' && toLang === 'es')
                     ? NovelCleaner.BUILTIN_WEB_NOVEL_ES.filter(g => !userSources.has(g.source))
                     : [];
                 const glossaryEntries = [...userGlossary, ...builtinExtra].sort((a, b) => b.source.length - a.source.length);
-                progressTitle.textContent = `${t('studio_loading_model')} (${fromLang.toUpperCase()} -> ${toLang.toUpperCase()})`;
+                progressTitle.textContent = `${t('studio_loading_model')} (${fromLang.toUpperCase()} -> ${toLang.toUpperCase()} · ${parallelCount}x)`;
                 logMain.textContent = t('studio_loading_model');
 
                 // Warm up & translate title + synopsis
@@ -299,49 +306,58 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const translationStart = Date.now();
                 const total = selectedChapters.length;
-                const translatedChapters = [];
-                progressTitle.textContent = `${t('studio_translating')} (${fromLang.toUpperCase()} -> ${toLang.toUpperCase()})`;
+                const translatedChapters = new Array(total);
+                let nextIdx = 0;
+                let completed = 0;
+                progressTitle.textContent = `${t('studio_translating')} (${fromLang.toUpperCase()} -> ${toLang.toUpperCase()} · ${parallelCount}x)`;
 
-                for (let i = 0; i < total; i++) {
-                    while (isPaused && !isCancelled) {
-                        await sleep(250);
+                const runChapterWorker = async () => {
+                    while (true) {
+                        while (isPaused && !isCancelled) {
+                            await sleep(250);
+                        }
+                        if (isCancelled) return;
+
+                        const i = nextIdx++;
+                        if (i >= total) return;
+
+                        const ch = selectedChapters[i];
+                        const paras = Array.isArray(ch.paragraphs) && ch.paragraphs.length
+                            ? ch.paragraphs
+                            : String(ch.text || '').split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
+
+                        logMain.textContent = `${t('studio_translating_cap')} ${i + 1} / ${total}: ${ch.title || (t('chapter_default') + ' ' + (startIdx + i + 1))}`;
+
+                        const [newTitle, ...newParas] = await Promise.all([
+                            translateOne(tr, fromLang, toLang, ch.title || '', glossaryEntries),
+                            ...paras.map(p => translateOne(tr, fromLang, toLang, p, glossaryEntries))
+                        ]);
+                        if (isCancelled) return;
+
+                        const cleanParas = newParas.filter(Boolean);
+                        const text = cleanParas.join('\n\n');
+                        translatedChapters[i] = {
+                            ...ch,
+                            title: newTitle || ch.title,
+                            paragraphs: cleanParas,
+                            text,
+                            wordCount: NovelCleaner.countWords(text)
+                        };
+
+                        completed++;
+                        const pct = Math.round((completed / total) * 100);
+                        const elapsedMs = Date.now() - translationStart;
+                        const etaSec = completed < total ? Math.max(1, Math.round(((total - completed) * (elapsedMs / completed)) / 1000)) : 0;
+
+                        progressPct.textContent = `${pct}%`;
+                        progressFill.style.width = `${Math.max(2, Math.round(pct * 0.9))}%`;
+                        metricCaps.textContent = `${completed} / ${total}`;
+                        metricEta.textContent = formatClock(etaSec);
                     }
-                    if (isCancelled) return;
+                };
 
-                    const ch = selectedChapters[i];
-                    const paras = Array.isArray(ch.paragraphs) && ch.paragraphs.length
-                        ? ch.paragraphs
-                        : String(ch.text || '').split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
-
-                    logMain.textContent = `${t('studio_translating_cap')} ${i + 1} / ${total}: ${ch.title || (t('chapter_default') + ' ' + (startIdx + i + 1))}`;
-
-                    // Dispatch title + all paragraphs together so Bergamot packs them into fast IntGEMM batches
-                    const [newTitle, ...newParas] = await Promise.all([
-                        translateOne(tr, fromLang, toLang, ch.title || '', glossaryEntries),
-                        ...paras.map(p => translateOne(tr, fromLang, toLang, p, glossaryEntries))
-                    ]);
-                    if (isCancelled) return;
-
-                    const cleanParas = newParas.filter(Boolean);
-                    const text = cleanParas.join('\n\n');
-                    translatedChapters.push({
-                        ...ch,
-                        title: newTitle || ch.title,
-                        paragraphs: cleanParas,
-                        text,
-                        wordCount: NovelCleaner.countWords(text)
-                    });
-
-                    const done = i + 1;
-                    const pct = Math.round((done / total) * 100);
-                    const elapsedMs = Date.now() - translationStart;
-                    const etaSec = done < total ? Math.max(1, Math.round(((total - done) * (elapsedMs / done)) / 1000)) : 0;
-
-                    progressPct.textContent = `${pct}%`;
-                    progressFill.style.width = `${Math.max(2, Math.round(pct * 0.9))}%`;
-                    metricCaps.textContent = `${done} / ${total}`;
-                    metricEta.textContent = formatClock(etaSec);
-                }
+                await Promise.all(Array.from({ length: Math.min(parallelCount, total) }, () => runChapterWorker()));
+                if (isCancelled) return;
 
                 exportPayload = {
                     ...bookData,
