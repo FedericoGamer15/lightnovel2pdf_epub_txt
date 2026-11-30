@@ -9,7 +9,7 @@
 ## Funzionalità Principali
 
 - **Doppio Motore (Turbo Fetch + Navigazione):** scarica centinaia di capitoli in background con fallback automatico per siti Cloudflare/SPA.
-- **Studio di Traduzione Neurale Offline:** traduce interi romanzi in locale (`EN <-> IT / ES / PT / FR / DE`) senza limiti `429` né API key.
+- **Studio di Traduzione Neurale Offline:** traduce interi romanzi in locale (`EN <-> IT / ES / PT / FR / DE`) senza limiti `429` né API key, con selettore opzionale di **Potenza** (`1` a `30` worker paralleli con stima RAM).
 - **Glossario / Protezione Nomi:** rileva automaticamente i nomi propri e supporta regole `Origine = Destinazione`.
 - **Esportazione Multi-Formato:** PDF Pro (Chiaro/Scuro/Seppia, A4/Letter/Mobile 6", indice cliccabile), EPUB 3.0 nativo e TXT pulito.
 

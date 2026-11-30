@@ -9,7 +9,7 @@
 ## Características Principales
 
 - **Motor Dual (Turbo Fetch + Navegador):** descarga cientos de capítulos en segundo plano sin recargar la pestaña, con fallback automático al modo Navegador en sitios con Cloudflare/SPA.
-- **Traductor Neuronal 100% Offline (Estudio):** traduce novelas completas en tu navegador (`EN <-> ES / PT / FR / DE / IT`) sin API keys ni límites `429`, con selector de rango de capítulos, pausa y cronómetro en vivo.
+- **Traductor Neuronal 100% Offline (Estudio):** traduce novelas completas en tu navegador (`EN <-> ES / PT / FR / DE / IT`) sin API keys ni límites `429`, con rango de capítulos, pausa, cronómetro en vivo y selector opcional de **Potencia** (`1` a `30` hilos en paralelo con consumo estimado de RAM para acelerar novelas largas).
 - **Glosario / Escudo de Nombres:** auto-detecta nombres propios (`Peter`, `May`, `Ancient One`, etc.) y permite reglas `Origen = Destino` para mantener coherencia total al traducir.
 - **Exportación Multi-Formato:**
   - **PDF Pro:** temas Claro, Oscuro y Sepia; tamaños A4, Carta y Móvil 6"; índice clicable, marcadores y portada.

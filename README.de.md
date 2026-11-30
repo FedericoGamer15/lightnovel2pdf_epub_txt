@@ -9,7 +9,7 @@
 ## Hauptfunktionen
 
 - **Dual-Engine (Turbo Fetch + Browser-Navigation):** Lädt hunderte Kapitel im Hintergrund mit automatischem Fallback für Cloudflare/SPA-Seiten.
-- **100% Offline-Übersetzungsstudio:** Übersetzt ganze Romane lokal (`EN <-> DE / ES / PT / FR / IT`) ohne API-Schlüssel oder `429`-Limits.
+- **100% Offline-Übersetzungsstudio:** Übersetzt ganze Romane lokal (`EN <-> DE / ES / PT / FR / IT`) ohne API-Schlüssel oder `429`-Limits, mit optionalem **Leistungs**-Regler (`1` bis `30` parallele Worker inkl. RAM-Anzeige).
 - **Glossar / Namensschutz:** Erkennt Eigennamen automatisch und unterstützt `Quelle = Ziel`-Regeln.
 - **Multi-Format-Export:** PDF Pro (Hell/Dunkel/Sepia, A4/Letter/Mobil 6", klickbares Inhaltsverzeichnis), natives EPUB 3.0 und sauberes TXT.
 

@@ -9,7 +9,7 @@
 ## Key Features
 
 - **Dual Engine (Turbo Fetch + Browser Nav):** Downloads hundreds of chapters in the background without reloading tabs, automatically falling back to Browser Nav on Cloudflare/SPA sites.
-- **100% Offline Neural Translation Studio:** Translates entire novels locally (`EN <-> ES / PT / FR / DE / IT`) with zero API keys, zero `429` limits, chapter range selection, pause/resume, and live elapsed timer.
+- **100% Offline Neural Translation Studio:** Translates entire novels locally (`EN <-> ES / PT / FR / DE / IT`) with zero API keys, zero `429` limits, chapter range selection, pause/resume, live elapsed timer, and an optional **Power** selector (`1` to `30` parallel local workers with estimated RAM usage to speed up long novels).
 - **Glossary / Name Shield:** Auto-detects character names (`Peter`, `May`, `Ancient One`, etc.) and supports `Source = Target` rules for consistent translations.
 - **Multi-Format Export:**
   - **PDF Pro:** Light, Dark, and Sepia themes; A4, Letter, and 6" Mobile formats; clickable Table of Contents, PDF bookmarks, and cover art.

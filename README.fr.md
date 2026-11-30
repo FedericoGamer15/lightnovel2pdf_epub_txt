@@ -9,7 +9,7 @@
 ## Fonctionnalités
 
 - **Double Moteur (Turbo Fetch + Navigateur) :** télécharge des centaines de chapitres en arrière-plan avec bascule automatique pour les sites Cloudflare/SPA.
-- **Studio de Traduction Neuronale Hors-Ligne :** traduit vos romans localement (`EN <-> FR / ES / PT / DE / IT`) sans limite `429` ni clé API.
+- **Studio de Traduction Neuronale Hors-Ligne :** traduit vos romans localement (`EN <-> FR / ES / PT / DE / IT`) sans limite `429` ni clé API, avec un sélecteur optionnel de **Puissance** (`1` à `30` workers parallèles avec estimation RAM).
 - **Glossaire / Protection des Noms :** détecte automatiquement les noms propres et prend en charge les règles `Source = Cible`.
 - **Export Multi-Format :** PDF Pro (Clair/Sombre/Sépia, A4/Lettre/Mobile 6", sommaire cliquable), EPUB 3.0 natif et TXT propre.
 
