@@ -435,6 +435,22 @@
             border-color: var(--accent);
             color: #ffffff;
         }
+        .readonly-pill {
+            width: 100%;
+            padding: 7px 9px;
+            background: var(--tint);
+            border: 1px dashed var(--border-soft);
+            border-radius: 4px;
+            color: var(--muted);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.25;
+            user-select: none;
+            cursor: default;
+            pointer-events: none;
+        }
 
         .footer-row {
             display: flex;
@@ -559,7 +575,7 @@
                     </div>
                     <div>
                         <label data-i18n="lbl_toc_detected">Índice detectado</label>
-                        <input type="text" id="toc-count-display" value="0 caps" readonly>
+                        <div id="toc-count-display" class="readonly-pill">0 caps</div>
                     </div>
                 </div>
                 <div class="field">

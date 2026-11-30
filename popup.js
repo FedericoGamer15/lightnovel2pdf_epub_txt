@@ -200,7 +200,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             chaptersCountEl.textContent = count;
             wordsCountEl.textContent = formatWordCount(totalWords);
-            if (tocCountDisplay) tocCountDisplay.value = `${tocLinks.length} ${t('hud_caps').toLowerCase()}`;
+            if (tocCountDisplay) tocCountDisplay.textContent = `${tocLinks.length} ${t('hud_caps').toLowerCase()}`;
             if (data.tocConcurrency && tocConcurrency) tocConcurrency.value = String(data.tocConcurrency);
 
             // Cover preview state
