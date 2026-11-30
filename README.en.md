@@ -1,10 +1,10 @@
 [Español](README.md) · [English](README.en.md) · [Português](README.pt.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Italiano](README.it.md)
 
-# Novel Scraper Pro — PDF, EPUB & Offline AI Translator
+# Novel Scraper Pro — PDF, EPUB & Offline AI Translator
 
 ![Version](https://img.shields.io/badge/version-7.5.0-e63b2e.svg) ![Manifest](https://img.shields.io/badge/manifest-v3-141413.svg) ![License](https://img.shields.io/badge/license-MIT-52524e.svg) 
 
-**Novel Scraper Pro** is a Chrome, Brave, and Edge extension that scrapes, cleans, **translates 100% offline**, and compiles web novels, light novels, and fanfiction into **PDF**, **EPUB 3.0** (Kindle, Kobo, Moon+ Reader, Apple Books), and **TXT** — completely locally in your browser with zero external servers or API keys.
+**Novel Scraper Pro** is a Chrome, Brave, and Edge extension that scrapes, cleans, **translates 100% offline**, and compiles web novels, light novels, and fanfiction into **PDF**, **EPUB 3.0** (Kindle, Kobo, Moon+ Reader, Apple Books), and **TXT** — completely locally in your browser with zero external servers or API keys.
 
 ## Key Features
 
@@ -25,7 +25,7 @@
 
 ## Add Your Native Language
 
-Want to translate the UI into your language? You only need to add one block to **`locales.js`** — the extension auto-detects new languages automatically. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Want to translate the UI into your language? You only need to add one block to **`locales.js`** — the extension auto-detects new languages automatically. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Support the Project
 

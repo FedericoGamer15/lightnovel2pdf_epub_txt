@@ -1,6 +1,6 @@
 [Español](README.md) · [English](README.en.md) · [Português](README.pt.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Italiano](README.it.md)
 
-# Novel Scraper Pro — PDF, EPUB & Offline AI Translator
+# Novel Scraper Pro — PDF, EPUB & Offline AI Translator
 
 ![Version](https://img.shields.io/badge/version-7.5.0-e63b2e.svg) ![Manifest](https://img.shields.io/badge/manifest-v3-141413.svg) ![License](https://img.shields.io/badge/license-MIT-52524e.svg) 
 

@@ -1,6 +1,6 @@
 [Español](README.md) · [English](README.en.md) · [Português](README.pt.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Italiano](README.it.md)
 
-# Novel Scraper Pro — PDF, EPUB & Tradutor Offline
+# Novel Scraper Pro — PDF, EPUB & Tradutor Offline
 
 ![Version](https://img.shields.io/badge/version-7.5.0-e63b2e.svg) ![Manifest](https://img.shields.io/badge/manifest-v3-141413.svg) ![License](https://img.shields.io/badge/license-MIT-52524e.svg) 
 
@@ -21,7 +21,7 @@
 
 ## Contribuir com seu idioma
 
-Quer adicionar seu idioma nativo? Basta editar **`locales.js`** — veja [CONTRIBUTING.md](CONTRIBUTING.md).
+Quer adicionar seu idioma nativo? Basta editar **`locales.js`** — veja [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Apoiar o projeto
 
