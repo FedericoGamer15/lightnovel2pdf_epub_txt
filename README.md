@@ -1,53 +1,36 @@
-[<img src="https://images.emojiterra.com/google/android-10/512px/1f1fa-1f1f8.png" width="15"> Read in English](README.en.md)
-[<img src="https://flagmatch.com/assets/flags/emojis/google/br-9a073877.png" width="15"> Leia em português](README.pt.md)
+[Español](README.md) · [English](README.en.md) · [Português](README.pt.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Italiano](README.it.md)
 
-# 📖 Novel Scraper Pro — PDF & EPUB Extension
+# Novel Scraper Pro — PDF, EPUB & Offline AI Translator
 
-![Version](https://img.shields.io/badge/version-7.2.3-blue.svg) ![Manifest](https://img.shields.io/badge/manifest-v3-green.svg) ![License](https://img.shields.io/badge/license-MIT-orange.svg)
+![Version](https://img.shields.io/badge/version-7.5.0-e63b2e.svg) ![Manifest](https://img.shields.io/badge/manifest-v3-141413.svg) ![License](https://img.shields.io/badge/license-MIT-52524e.svg) [![Ko-fi](https://img.shields.io/badge/Support%20on-Ko--fi-e63b2e.svg)](https://ko-fi.com/federicogamer15)
 
-**Novel Scraper Pro** es una extensión de Chrome, Brave y Edge diseñada para capturar, limpiar, traducir **100% offline** y compilar novelas web, novelas ligeras y fanfics en archivos **PDF profesionales**, **EPUB 3.0** (Kindle, Kobo, Moon+ Reader, Apple Books) y **TXT**, todo en tu navegador sin servidores externos ni API keys.
+**Novel Scraper Pro** es una extensión para Chrome, Brave y Edge que captura, limpia, **traduce 100% offline** y compila novelas web, novelas ligeras y fanfics en **PDF**, **EPUB 3.0** (Kindle, Kobo, Moon+ Reader, Apple Books) y **TXT**, todo localmente en tu navegador sin servidores externos ni API keys.
 
-## 🎥 Demo en Video
+## Características Principales
 
-<div align="center">
-  <a href="https://www.youtube.com/watch?v=LZlrEX-9wpg">
-    <img src="https://img.youtube.com/vi/LZlrEX-9wpg/maxresdefault.jpg" alt="Ver Video Guía Novel Scraper" width="100%">
-  </a>
-</div>
+- **Motor Dual (Turbo Fetch + Navegador):** descarga cientos de capítulos en segundo plano sin recargar la pestaña, con fallback automático al modo Navegador en sitios con Cloudflare/SPA.
+- **Traductor Neuronal 100% Offline (Estudio):** traduce novelas completas en tu navegador (`EN <-> ES / PT / FR / DE / IT`) sin API keys ni límites `429`, con selector de rango de capítulos, pausa y cronómetro en vivo.
+- **Glosario / Escudo de Nombres:** auto-detecta nombres propios (`Peter`, `May`, `Ancient One`, etc.) y permite reglas `Origen = Destino` para mantener coherencia total al traducir.
+- **Exportación Multi-Formato:**
+  - **PDF Pro:** temas Claro, Oscuro y Sepia; tamaños A4, Carta y Móvil 6"; índice clicable, marcadores y portada.
+  - **EPUB 3.0 nativo** compatible con Kindle, Kobo, Apple Books y Calibre.
+  - **TXT limpio** ideal para lectura en voz alta (TTS).
+- **Auto-Detección + Asistente Visual + Perfiles por Sitio:** detecta selectores con un clic y recuerda cada web automáticamente.
 
-> *Si el video no carga, [haz clic aquí para verlo](https://www.youtube.com/watch?v=LZlrEX-9wpg).*
+## Instalación
 
----
+1. Descarga este repositorio (`Code` -> `Download ZIP`) y descomprímelo.
+2. Abre `chrome://extensions/` (o `brave://extensions/`).
+3. Activa el **Modo de desarrollador** y haz clic en **Cargar descomprimida** seleccionando la carpeta.
 
-## 🚀 ¿Por qué Novel Scraper Pro v6.0?
+## Contribuir con tu idioma
 
-*   **⚡ Motor Dual (Turbo Fetch + Navegador):** Descarga capítulos hasta **5x–10x más rápido** en segundo plano sin recargar la pestaña, con cambio automático al modo Navegador si el sitio usa Cloudflare o carga dinámica (SPA).
-*   **🧠 Auto-Detección Inteligente + Perfiles por Sitio:** Detecta automáticamente el título, portada, sinopsis, texto del capítulo y botón "Siguiente" con un clic, y recuerda la configuración por dominio.
-*   **📚 Exportación Multi-Formato (PDF Pro + EPUB 3.0 + TXT):**
-    *   **EPUB 3.0 nativo** (con portada, índice `nav.xhtml` + `toc.ncx` compatible con Kindle/Kobo/Calibre).
-    *   **PDF Pro** con 3 temas (**Claro**, **Oscuro**, **Sepia**), 3 tamaños (**A4**, **Carta** y **Móvil / 6" E-Reader**), selección de fuente (**Serif / Sans**), tamaño de letra, **Índice clicable**, **Marcadores PDF** y numeración de páginas.
-    *   **TXT limpio** ideal para lectores TTS / audiolibros.
-*   **🧹 Limpieza Automática de Texto:** Elimina anuncios, scripts, botones sociales y textos basura (*"Read latest chapters at..."*) y evita capítulos duplicados por URL y hash de contenido.
-*   **🧙‍♂️ Asistente Visual Mejorado (6 pasos):** Permite saltar pasos opcionales, navegar entre páginas, subir portada local y previsualizar el selector en vivo.
-*   **🎛️ Editor de Metadatos y Gestor de Capítulos:** Edita título, autor y sinopsis o borra capítulos individuales antes de exportar.
-*   **🪶 Ultraligero:** `jsPDF` ya no se inyecta en tus pestañas de navegación diaria; solo corre en el popup al exportar.
-*   **🌍 Multi-idioma:** Interfaz completa en Español, Inglés y Portugués.
+¿Quieres agregar tu idioma nativo a la interfaz? Solo tienes que editar **`locales.js`** (la extensión detecta el idioma automáticamente). Lee la guía rápida en [CONTRIBUTING.md](CONTRIBUTING.md).
 
----
+## Apoyar el proyecto
 
-## 🛠️ Instalación
+Si esta herramienta te ahorra horas leyendo tus novelas favoritas, puedes invitar un café en [Ko-fi](https://ko-fi.com/federicogamer15).
 
-1. Descarga este repositorio (`Code` → `Download ZIP`) y descomprímelo.
-2. Abre `chrome://extensions/` (o `brave://extensions/`) en tu navegador.
-3. Activa el **"Modo de desarrollador"** (arriba a la derecha).
-4. Haz clic en **"Cargar descomprimida"** y selecciona la carpeta del proyecto.
+## Licencia
 
-## 📖 Guía Rápida
-
-1. **Configura:** Abre el Capítulo 1 (o la portada) de la novela, abre la extensión y pulsa **Auto-Detectar Página** (o usa el **Asistente Visual** si prefieres seleccionar los elementos manualmente).
-2. **Descarga:** Elige motor (**Turbo Fetch** o **Navegador**), límite de capítulos opcional y pulsa **Iniciar Descarga**. Puedes pausar o detener desde el panel flotante en pantalla.
-3. **Exporta:** Edita metadatos si deseas, elige **PDF**, **EPUB** o **TXT**, personaliza tema/tamaño y descarga tu libro.
-
-## 📄 Licencia
-
-Este proyecto está bajo la Licencia MIT.
+Licencia MIT.

@@ -34,9 +34,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const metricEta = document.getElementById('metric-eta');
     const metricCaps = document.getElementById('metric-caps');
     const logMain = document.getElementById('log-main');
-    const previewBox = document.getElementById('preview-box');
-    const previewTitle = document.getElementById('preview-title');
-    const previewBody = document.getElementById('preview-body');
 
     let bookData = null;
     let currentLang = 'es';
@@ -49,6 +46,17 @@ document.addEventListener('DOMContentLoaded', () => {
     function t(key) {
         return (TRANSLATIONS[currentLang] && TRANSLATIONS[currentLang][key]) || key;
     }
+
+    function populateLanguages() {
+        studioLangSelect.innerHTML = '';
+        Object.keys(TRANSLATIONS).forEach(code => {
+            const opt = document.createElement('option');
+            opt.value = code;
+            opt.textContent = TRANSLATIONS[code].lang_code || code.toUpperCase();
+            studioLangSelect.appendChild(opt);
+        });
+    }
+    populateLanguages();
 
     function applyStudioLanguage(lang) {
         currentLang = TRANSLATIONS[lang] ? lang : 'es';
@@ -258,7 +266,6 @@ document.addEventListener('DOMContentLoaded', () => {
         btnPause.classList.remove('hidden');
         btnCancel.classList.remove('hidden');
         progressCard.classList.remove('hidden');
-        previewBox.classList.add('hidden');
         progressFill.style.width = '2%';
         progressPct.textContent = '0%';
         metricEta.textContent = '--:--';
@@ -334,10 +341,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     progressFill.style.width = `${Math.max(2, Math.round(pct * 0.9))}%`;
                     metricCaps.textContent = `${done} / ${total}`;
                     metricEta.textContent = formatClock(etaSec);
-
-                    previewBox.classList.remove('hidden');
-                    previewTitle.textContent = newTitle || `Capítulo ${startIdx + done}`;
-                    previewBody.textContent = cleanParas.slice(0, 2).join('\n\n');
                 }
 
                 exportPayload = {

@@ -58,6 +58,17 @@ document.addEventListener('DOMContentLoaded', () => {
         statusText.className = type;
     }
 
+    function populateLanguages() {
+        langSelect.innerHTML = '';
+        Object.keys(TRANSLATIONS).forEach(code => {
+            const opt = document.createElement('option');
+            opt.value = code;
+            opt.textContent = TRANSLATIONS[code].lang_code || code.toUpperCase();
+            langSelect.appendChild(opt);
+        });
+    }
+    populateLanguages();
+
     function applyTranslations(lang) {
         currentLang = TRANSLATIONS[lang] ? lang : 'es';
         langSelect.value = currentLang;

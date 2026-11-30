@@ -1,7 +1,17 @@
+/**
+ * Novel Scraper Pro — UI Localization File
+ *
+ * WANT TO ADD YOUR NATIVE LANGUAGE?
+ * Copy any language block below (e.g. `en: { ... }`), give it your ISO code
+ * (e.g. `fr`, `de`, `it`, `ru`, `ja`), set `lang_code` (e.g. "FR"), translate
+ * the values, and open a Pull Request! The extension auto-detects new languages
+ * from this file — no HTML or JS edits required.
+ */
 const TRANSLATIONS = {
     es: {
+        lang_code: "ES",
         app_title: "Novel Scraper Pro",
-        version_badge: "v7.4",
+        version_badge: "v7.5",
         btn_autodetect: "Auto-Detectar Página",
         btn_wizard: "Asistente Visual",
         is_new_novel: "Configura esta novela automáticamente o con el asistente visual.",
@@ -124,8 +134,9 @@ const TRANSLATIONS = {
         studio_cancelled: "Cancelado"
     },
     en: {
+        lang_code: "EN",
         app_title: "Novel Scraper Pro",
-        version_badge: "v7.4",
+        version_badge: "v7.5",
         btn_autodetect: "Auto-Detect Page",
         btn_wizard: "Visual Wizard",
         is_new_novel: "Configure this novel automatically or with the visual wizard.",
@@ -248,8 +259,9 @@ const TRANSLATIONS = {
         studio_cancelled: "Cancelled"
     },
     pt: {
+        lang_code: "PT",
         app_title: "Novel Scraper Pro",
-        version_badge: "v7.4",
+        version_badge: "v7.5",
         btn_autodetect: "Auto-Detectar Página",
         btn_wizard: "Assistente Visual",
         is_new_novel: "Configure esta novel automaticamente ou com o assistente visual.",

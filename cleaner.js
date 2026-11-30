@@ -630,13 +630,15 @@ const NovelCleaner = (() => {
     }
 
     /**
-     * Restores opaque tokens back to their target glossary terms.
+     * Restores opaque tokens back to their target glossary terms (tolerant to
+     * occasional spaces or suffixes inserted by NMT, e.g. "ZXQ 001" or "ZXQ001s").
      */
     function unshieldTerms(text, tokens) {
         let out = String(text || '');
         if (!Array.isArray(tokens) || tokens.length === 0) return out;
         for (const { token, target } of tokens) {
-            out = out.replace(new RegExp(`\\b${token}\\b`, 'gi'), target);
+            const num = token.slice(3);
+            out = out.replace(new RegExp(`ZXQ\\s*${num}`, 'gi'), target);
         }
         return out;
     }

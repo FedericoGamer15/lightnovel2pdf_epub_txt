@@ -1,0 +1,32 @@
+[Español](README.md) · [English](README.en.md) · [Português](README.pt.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Italiano](README.it.md)
+
+# Novel Scraper Pro — PDF, EPUB & Traducteur Hors-Ligne
+
+![Version](https://img.shields.io/badge/version-7.5.0-e63b2e.svg) ![Manifest](https://img.shields.io/badge/manifest-v3-141413.svg) ![License](https://img.shields.io/badge/license-MIT-52524e.svg) [![Ko-fi](https://img.shields.io/badge/Support%20on-Ko--fi-e63b2e.svg)](https://ko-fi.com/federicogamer15)
+
+**Novel Scraper Pro** est une extension Chrome, Brave et Edge permettant d'extraire, nettoyer, **traduire 100% hors-ligne** et compiler des web novels, light novels et fanfictions en **PDF**, **EPUB 3.0** (Kindle, Kobo, Apple Books) et **TXT**, entièrement dans votre navigateur sans serveur externe ni clé API.
+
+## Fonctionnalités
+
+- **Double Moteur (Turbo Fetch + Navigateur) :** télécharge des centaines de chapitres en arrière-plan avec bascule automatique pour les sites Cloudflare/SPA.
+- **Studio de Traduction Neuronale Hors-Ligne :** traduit vos romans localement (`EN <-> FR / ES / PT / DE / IT`) sans limite `429` ni clé API.
+- **Glossaire / Protection des Noms :** détecte automatiquement les noms propres et prend en charge les règles `Source = Cible`.
+- **Export Multi-Format :** PDF Pro (Clair/Sombre/Sépia, A4/Lettre/Mobile 6", sommaire cliquable), EPUB 3.0 natif et TXT propre.
+
+## Installation
+
+1. Téléchargez ce dépôt (`Code` -> `Download ZIP`) et décompressez-le.
+2. Ouvrez `chrome://extensions/` (ou `brave://extensions/`).
+3. Activez le **Mode développeur** et cliquez sur **Charger l'extension non empaquetée**.
+
+## Ajouter votre langue
+
+Vous souhaitez ajouter votre langue maternelle ? Modifiez uniquement **`locales.js`** — consultez [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Soutenir le projet
+
+Soutenez le développement sur [Ko-fi](https://ko-fi.com/federicogamer15).
+
+## Licence
+
+Licence MIT.
