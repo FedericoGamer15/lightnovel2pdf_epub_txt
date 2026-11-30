@@ -219,6 +219,16 @@ const NovelCleaner = (() => {
     }
 
     /**
+     * Formats large counts cleanly: 950 -> "950", 12500 -> "12.5k", 1229835 -> "1.2M".
+     */
+    function formatCompactNumber(n) {
+        const num = Number(n) || 0;
+        if (num >= 1000000) return (num / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+        if (num >= 1000) return (num / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+        return String(num);
+    }
+
+    /**
      * Sanitizes text for jsPDF standard WinAnsi fonts (Helvetica / Times)
      * so curly quotes, em-dashes, and ellipses render cleanly instead of garbled glyphs.
      */
@@ -653,6 +663,7 @@ const NovelCleaner = (() => {
         normalizeWhitespace,
         isNoiseLine,
         countWords,
+        formatCompactNumber,
         sanitizeForPdf,
         sanitizeFilename,
         extractChapterNumber,

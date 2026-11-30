@@ -62,17 +62,37 @@
             color: #ffffff;
             line-height: 1.05;
         }
-        .edition-badge {
+        .masthead-lang {
+            background: #262624;
+            color: #ffffff;
+            border: 1px solid #444440;
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+        }
+        .book-synopsis {
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-soft);
+            font-size: 12.5px;
+            color: var(--muted);
+            line-height: 1.6;
+            max-height: 220px;
+            overflow-y: auto;
+            white-space: pre-line;
+        }
+        .book-synopsis-label {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-size: 11px;
+            font-size: 10px;
             font-weight: 700;
             letter-spacing: 0.08em;
             text-transform: uppercase;
-            background: var(--accent);
-            color: #ffffff;
-            padding: 6px 12px;
-            border-radius: 4px;
-            white-space: nowrap;
+            color: var(--ink);
+            margin-bottom: 6px;
+            display: block;
         }
 
         .wrap {
@@ -339,10 +359,13 @@
     <header class="masthead">
         <div class="masthead-inner">
             <div>
-                <span class="kicker">OFFLINE NEURAL TRANSLATION &amp; EBOOK PRESS</span>
-                <h1>Novel Scraper Studio</h1>
+                <h1 data-i18n="studio_title">Estudio de Traducción</h1>
             </div>
-            <span class="edition-badge">Bergamot WASM · v7.4</span>
+            <select id="studio-lang-select" class="masthead-lang" aria-label="Language">
+                <option value="es">ES</option>
+                <option value="en">EN</option>
+                <option value="pt">PT</option>
+            </select>
         </div>
     </header>
 
@@ -352,15 +375,12 @@
             <div class="bento-col">
                 <section class="card">
                     <div class="card-header">
-                        <span class="card-tag"><span>01</span> CONFIGURACION DE TRADUCCION Y FORMATO</span>
-                    </div>
-                    <div class="hint">
-                        Motor local <strong>Bergamot C++ WASM</strong> multi-hilo. Descarga el modelo (~17 MB) una sola vez y traduce en tu navegador sin APIs ni límites 429.
+                        <span class="card-tag"><span>01</span> <span data-i18n="studio_sec_config">TRADUCCION Y FORMATO</span></span>
                     </div>
 
                     <div class="grid-2 field">
                         <div>
-                            <label for="lang-pair">Idioma (Origen a Destino)</label>
+                            <label for="lang-pair" data-i18n="studio_lbl_pair">Idioma (Origen a Destino)</label>
                             <select id="lang-pair">
                                 <option value="en-es">English -&gt; Español (ES)</option>
                                 <option value="en-pt">English -&gt; Português (PT)</option>
@@ -369,68 +389,68 @@
                                 <option value="en-it">English -&gt; Italiano (IT)</option>
                                 <option value="es-en">Español -&gt; English (EN)</option>
                                 <option value="pt-en">Português -&gt; English (EN)</option>
-                                <option value="original">Sin traducir (Solo exportar)</option>
+                                <option value="original" data-i18n="studio_opt_original">Sin traducir (Solo exportar)</option>
                             </select>
                         </div>
                         <div>
-                            <label for="export-format">Formato de salida</label>
+                            <label for="export-format" data-i18n="studio_lbl_format">Formato de salida</label>
                             <select id="export-format">
                                 <option value="pdf">PDF Pro</option>
                                 <option value="epub">EPUB 3.0 (Kindle / Kobo / Móvil)</option>
-                                <option value="txt">TXT Limpio</option>
+                                <option value="txt">TXT</option>
                             </select>
                         </div>
                     </div>
 
                     <div class="grid-2 field">
                         <div>
-                            <label for="range-start">Desde capítulo</label>
+                            <label for="range-start" data-i18n="studio_lbl_from">Desde capítulo</label>
                             <input type="number" id="range-start" min="1" value="1">
                         </div>
                         <div>
-                            <label for="range-end">Hasta capítulo</label>
+                            <label for="range-end" data-i18n="studio_lbl_to">Hasta capítulo</label>
                             <input type="number" id="range-end" min="1" value="1">
                         </div>
                     </div>
 
                     <div id="pdf-settings" class="grid-3 field">
                         <div>
-                            <label for="pdf-theme">Tema PDF</label>
+                            <label for="pdf-theme" data-i18n="lbl_theme">Tema PDF</label>
                             <select id="pdf-theme">
-                                <option value="light">Claro</option>
-                                <option value="dark">Oscuro</option>
-                                <option value="sepia">Sepia</option>
+                                <option value="light" data-i18n="theme_light">Claro</option>
+                                <option value="dark" data-i18n="theme_dark">Oscuro</option>
+                                <option value="sepia" data-i18n="theme_sepia">Sepia</option>
                             </select>
                         </div>
                         <div>
-                            <label for="pdf-size">Tamaño página</label>
+                            <label for="pdf-size" data-i18n="lbl_page_size">Tamaño</label>
                             <select id="pdf-size">
-                                <option value="a4">A4</option>
-                                <option value="mobile">Móvil / 6"</option>
-                                <option value="letter">Carta</option>
+                                <option value="a4" data-i18n="size_a4">A4</option>
+                                <option value="mobile" data-i18n="size_mobile">Móvil / 6"</option>
+                                <option value="letter" data-i18n="size_letter">Carta</option>
                             </select>
                         </div>
                         <div>
-                            <label for="pdf-font">Fuente</label>
+                            <label for="pdf-font" data-i18n="lbl_font">Fuente</label>
                             <select id="pdf-font">
-                                <option value="serif">Serif (Libro)</option>
-                                <option value="sans">Sans (Moderna)</option>
+                                <option value="serif" data-i18n="font_serif">Serif (Libro)</option>
+                                <option value="sans" data-i18n="font_sans">Sans (Moderna)</option>
                             </select>
                         </div>
                     </div>
 
                     <div class="field" style="margin-top:16px;">
                         <div class="label-row">
-                            <label for="glossary-input">Glosario / Nombres protegidos (Origen = Destino)</label>
-                            <button type="button" id="btn-detect-names" class="btn-inline">Auto-detectar nombres</button>
+                            <label for="glossary-input" data-i18n="studio_lbl_glossary">Glosario / Nombres protegidos (ej. Ancient One = La Anciana)</label>
+                            <button type="button" id="btn-detect-names" class="btn-inline" data-i18n="studio_btn_detect_names">Auto-detectar nombres</button>
                         </div>
-                        <textarea id="glossary-input" placeholder="Ej:&#10;Peter&#10;May&#10;Ancient One = La Anciana"></textarea>
+                        <textarea id="glossary-input"></textarea>
                     </div>
 
                     <div class="btn-row">
-                        <button id="btn-run" class="btn-primary">Traducir y Descargar</button>
-                        <button id="btn-pause" class="btn-warn hidden">Pausar</button>
-                        <button id="btn-cancel" class="btn-danger hidden">Cancelar</button>
+                        <button id="btn-run" class="btn-primary" data-i18n="studio_btn_run">Traducir y Descargar</button>
+                        <button id="btn-pause" class="btn-warn hidden" data-i18n="btn_pause">Pausar</button>
+                        <button id="btn-cancel" class="btn-danger hidden" data-i18n="studio_btn_cancel">Cancelar</button>
                     </div>
                 </section>
             </div>
@@ -439,20 +459,24 @@
             <div class="bento-col">
                 <section class="card">
                     <div class="card-header">
-                        <span class="card-tag"><span>02</span> EXPEDIENTE DE NOVELA</span>
+                        <span class="card-tag"><span>02</span> <span data-i18n="studio_sec_novel">INFORMACION DE LA NOVELA</span></span>
                     </div>
                     <div class="book-header">
                         <img id="book-cover" class="hidden" alt="Portada">
                         <div class="book-meta">
-                            <h2 id="book-title">Cargando novela...</h2>
-                            <div id="book-stats" class="book-stats">0 capítulos</div>
+                            <h2 id="book-title">...</h2>
+                            <div id="book-stats" class="book-stats"></div>
                         </div>
+                    </div>
+                    <div id="book-synopsis-wrap" class="book-synopsis hidden">
+                        <span class="book-synopsis-label" data-i18n="pdf_synopsis">SINOPSIS</span>
+                        <div id="book-synopsis-text"></div>
                     </div>
                 </section>
 
                 <section id="progress-card" class="card hidden">
                     <div class="card-header">
-                        <span class="card-tag"><span>03</span> <span id="progress-title">TELEMETRIA EN VIVO</span></span>
+                        <span class="card-tag"><span>03</span> <span id="progress-title" data-i18n="studio_sec_progress">PROGRESO EN VIVO</span></span>
                         <span id="progress-pct" style="font-family:ui-monospace,monospace; font-size:12px; font-weight:700; color:var(--accent);">0%</span>
                     </div>
                     <div class="progress-track">
@@ -461,21 +485,21 @@
 
                     <div class="metrics-grid">
                         <div class="metric-box">
-                            <div class="metric-lbl">Transcurrido</div>
+                            <div class="metric-lbl" data-i18n="studio_metric_elapsed">Transcurrido</div>
                             <div id="metric-elapsed" class="metric-val">00:00</div>
                         </div>
                         <div class="metric-box">
-                            <div class="metric-lbl">Restante</div>
+                            <div class="metric-lbl" data-i18n="studio_metric_eta">Restante</div>
                             <div id="metric-eta" class="metric-val">--:--</div>
                         </div>
                         <div class="metric-box">
-                            <div class="metric-lbl">Capítulos</div>
+                            <div class="metric-lbl" data-i18n="studio_metric_caps">Capítulos</div>
                             <div id="metric-caps" class="metric-val">0 / 0</div>
                         </div>
                     </div>
 
                     <div class="log-box">
-                        <div id="log-main">Iniciando workers WASM...</div>
+                        <div id="log-main">...</div>
                     </div>
                     <div id="preview-box" class="preview-box hidden">
                         <strong id="preview-title"></strong>

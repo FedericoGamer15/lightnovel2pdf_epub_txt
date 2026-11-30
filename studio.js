@@ -7,9 +7,12 @@
 import { BatchTranslator } from './lib/bergamot/translator.js';
 
 document.addEventListener('DOMContentLoaded', () => {
+    const studioLangSelect = document.getElementById('studio-lang-select');
     const bookCover = document.getElementById('book-cover');
     const bookTitleEl = document.getElementById('book-title');
     const bookStatsEl = document.getElementById('book-stats');
+    const bookSynopsisWrap = document.getElementById('book-synopsis-wrap');
+    const bookSynopsisText = document.getElementById('book-synopsis-text');
     const langPairEl = document.getElementById('lang-pair');
     const formatEl = document.getElementById('export-format');
     const rangeStartEl = document.getElementById('range-start');
@@ -36,11 +39,64 @@ document.addEventListener('DOMContentLoaded', () => {
     const previewBody = document.getElementById('preview-body');
 
     let bookData = null;
+    let currentLang = 'es';
     let translator = null;
     let isPaused = false;
     let isCancelled = false;
     let elapsedTimer = null;
     let jobStartTime = 0;
+
+    function t(key) {
+        return (TRANSLATIONS[currentLang] && TRANSLATIONS[currentLang][key]) || key;
+    }
+
+    function applyStudioLanguage(lang) {
+        currentLang = TRANSLATIONS[lang] ? lang : 'es';
+        studioLangSelect.value = currentLang;
+        document.documentElement.lang = currentLang;
+
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            if (TRANSLATIONS[currentLang][key]) {
+                el.textContent = TRANSLATIONS[currentLang][key];
+            }
+        });
+        glossaryEl.placeholder = t('studio_ph_glossary');
+        renderBookOverview();
+    }
+
+    studioLangSelect.onchange = () => {
+        const nextLang = studioLangSelect.value;
+        chrome.storage.local.set({ language: nextLang });
+        applyStudioLanguage(nextLang);
+    };
+
+    // Real-time sync when user changes language in the extension popup while Studio is open
+    chrome.storage.onChanged.addListener((changes, area) => {
+        if (area === 'local' && changes.language?.newValue) {
+            applyStudioLanguage(changes.language.newValue);
+        }
+    });
+
+    function renderBookOverview() {
+        if (!bookData) return;
+        const chapters = Array.isArray(bookData.chapters) ? bookData.chapters : [];
+        const totalWords = chapters.reduce((acc, c) => acc + (c.wordCount || NovelCleaner.countWords(c.text || '')), 0);
+
+        bookTitleEl.textContent = bookData.novelTitle || t('placeholder_title');
+        if (chapters.length === 0) {
+            bookStatsEl.textContent = t('studio_no_chapters');
+        } else {
+            const capsLabel = t('pdf_stats').toLowerCase();
+            const wordsLabel = t('pdf_words').toLowerCase();
+            const compactWords = NovelCleaner.formatCompactNumber(totalWords);
+            bookStatsEl.textContent = `${NovelCleaner.formatCompactNumber(chapters.length)} ${capsLabel} · ${compactWords} ${wordsLabel}${bookData.novelAuthor ? ' · ' + bookData.novelAuthor : ''}`;
+        }
+
+        const syn = (bookData.novelSynopsis || '').trim();
+        bookSynopsisWrap.classList.remove('hidden');
+        bookSynopsisText.textContent = syn || t('studio_no_synopsis');
+    }
 
     function sleep(ms) {
         return new Promise(r => setTimeout(r, ms));
@@ -96,10 +152,6 @@ document.addEventListener('DOMContentLoaded', () => {
     ], (data) => {
         bookData = data || {};
         const chapters = Array.isArray(data.chapters) ? data.chapters : [];
-        const totalWords = chapters.reduce((acc, c) => acc + (c.wordCount || NovelCleaner.countWords(c.text || '')), 0);
-
-        bookTitleEl.textContent = data.novelTitle || 'Novela sin título';
-        bookStatsEl.textContent = `${chapters.length} capítulos · ${totalWords.toLocaleString()} palabras${data.novelAuthor ? ' · ' + data.novelAuthor : ''}`;
 
         if (data.novelCover) {
             bookCover.src = data.novelCover;
@@ -122,8 +174,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (chapters.length === 0) {
             btnRun.disabled = true;
-            bookStatsEl.textContent = 'No hay capítulos descargados todavía. Usa la extensión en una novela primero.';
         }
+
+        applyStudioLanguage(data.language || 'es');
     });
 
     btnPause.onclick = () => {
@@ -173,7 +226,7 @@ document.addEventListener('DOMContentLoaded', () => {
         glossaryEl.value = [...existingLines, ...additions].join('\n');
         chrome.storage.local.set({ glossaryText: glossaryEl.value });
         const scannedCount = Math.max(1, Math.ceil(chapters.length / 2));
-        btnDetectNames.textContent = `Auto-detectar nombres (${detected.length} en ${scannedCount}/${chapters.length} caps)`;
+        btnDetectNames.textContent = `${t('studio_btn_detect_names')} (${detected.length} · ${scannedCount}/${chapters.length})`;
     };
 
     async function translateOne(tr, from, to, text, glossaryEntries) {
@@ -227,10 +280,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     ? NovelCleaner.BUILTIN_WEB_NOVEL_ES.filter(g => !userSources.has(g.source))
                     : [];
                 const glossaryEntries = [...userGlossary, ...builtinExtra].sort((a, b) => b.source.length - a.source.length);
-                progressTitle.textContent = `Cargando modelo Bergamot (${fromLang.toUpperCase()} -> ${toLang.toUpperCase()})...`;
-                logMain.textContent = glossaryEntries.length
-                    ? `Descargando/cargando modelo (~17 MB) con ${glossaryEntries.length} términos protegidos...`
-                    : 'Descargando/cargando modelo (~17 MB solo la primera vez) e iniciando workers WASM...';
+                progressTitle.textContent = `${t('studio_loading_model')} (${fromLang.toUpperCase()} -> ${toLang.toUpperCase()})`;
+                logMain.textContent = t('studio_loading_model');
 
                 // Warm up & translate title + synopsis
                 const [trTitle, trSynopsis] = await Promise.all([
@@ -242,7 +293,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const translationStart = Date.now();
                 const total = selectedChapters.length;
                 const translatedChapters = [];
-                progressTitle.textContent = `Traduciendo localmente (${fromLang.toUpperCase()} -> ${toLang.toUpperCase()})`;
+                progressTitle.textContent = `${t('studio_translating')} (${fromLang.toUpperCase()} -> ${toLang.toUpperCase()})`;
 
                 for (let i = 0; i < total; i++) {
                     while (isPaused && !isCancelled) {
@@ -255,7 +306,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         ? ch.paragraphs
                         : String(ch.text || '').split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
 
-                    logMain.textContent = `Traduciendo capítulo ${i + 1} de ${total}: ${ch.title || ('Capítulo ' + (startIdx + i + 1))}`;
+                    logMain.textContent = `${t('studio_translating_cap')} ${i + 1} / ${total}: ${ch.title || (t('chapter_default') + ' ' + (startIdx + i + 1))}`;
 
                     // Dispatch title + all paragraphs together so Bergamot packs them into fast IntGEMM batches
                     const [newTitle, ...newParas] = await Promise.all([
@@ -299,8 +350,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (isCancelled) return;
 
-            progressTitle.textContent = `Generando archivo ${format.toUpperCase()}...`;
-            logMain.textContent = `Empaquetando ${exportPayload.chapters.length} capítulos...`;
+            progressTitle.textContent = `${t('studio_packaging')} (${format.toUpperCase()})`;
+            logMain.textContent = t('studio_packaging');
             const exportLang = toLang === 'original' ? (bookData.language || 'es') : toLang;
             const filename = NovelCleaner.buildExportFilename(exportPayload, format, { translateLang: toLang });
 
@@ -333,8 +384,8 @@ document.addEventListener('DOMContentLoaded', () => {
             metricEta.textContent = '00:00';
             progressFill.style.width = '100%';
             progressPct.textContent = '100%';
-            progressTitle.textContent = 'Completado';
-            logMain.textContent = `Descargado: ${filename} (en ${totalElapsed})`;
+            progressTitle.textContent = t('studio_done');
+            logMain.textContent = `${t('studio_downloaded')} ${filename} (${totalElapsed})`;
         } catch (err) {
             stopElapsedClock();
             console.error('Studio error:', err);
