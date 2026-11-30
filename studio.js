@@ -140,7 +140,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function getTranslator(workerCount) {
-        const count = Math.min(5, Math.max(1, Number(workerCount) || 1));
+        const count = Math.min(30, Math.max(1, Number(workerCount) || 1));
         if (translator && activeWorkers === count) return translator;
         if (translator) {
             try { await translator.delete(); } catch (_) {}
@@ -286,7 +286,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
             if (pair !== 'original') {
-                const parallelCount = Math.min(5, Math.max(1, parseInt(parallelEl.value, 10) || 1));
+                const parallelCount = Math.min(30, Math.max(1, parseInt(parallelEl.value, 10) || 1));
                 const tr = await getTranslator(parallelCount);
                 const userGlossary = NovelCleaner.parseGlossary(glossaryEl.value);
                 const userSources = new Set(userGlossary.map(g => g.source));
